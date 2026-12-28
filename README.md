@@ -70,6 +70,12 @@ the webroot.
 5. Provision the mailbox; send the GitHub invite.
 6. Ask the employee to run the readiness check and report on their onboarding issue.
 
+## Roadmap
+
+[ROADMAP.md](ROADMAP.md) — v0.6 Zero-touch (macOS, auto-SSO, Kimai hook) ·
+v0.7 Fleet (inventory API, remote repair) · v1.0 GA (signed, offline, i18n).
+All items are tracked issues against real milestones.
+
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the pieces fit together
