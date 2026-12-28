@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 — security hardening (from the security-agent audit)
+- **C1 fixed**: remote downloads (enroll script, statistics) are now SHA256-pinned — a mismatch aborts before execution
+- **H2 fixed**: `enroll.php` accepts the master token **or a per-tenant token** (`SHA256(master + lowercase email)`) — one leaked token can no longer register other tenants
+- **M1 fixed**: statistics are now genuinely opt-in (default OFF, `-Stats` enables) — README promise and code agree
+- Remaining: H1 unpinned `main`-branch fetches for the bootstrap itself (pinning arrives with signed releases, see roadmap v1.0)
+
 ## 0.6 — brand + mail hardening
 - AtlasOS logo (constellation-A), favicon, MARKET comparison doc, HISTORY lineage doc
 - Mail step hardened (external review): never touches an existing Thunderbird

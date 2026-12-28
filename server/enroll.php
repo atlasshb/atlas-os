@@ -8,16 +8,23 @@ $tokenFile = '/srv/atlas/secrets/atlas-enroll-token.txt';
 $registry  = __DIR__ . '/enroll-registry.json';
 $pubkeyDir = '/srv/atlas/secrets/atlas-enroll-pubkeys';
 
-$token    = isset($_SERVER['HTTP_X_ATLAS_TOKEN']) ? $_SERVER['HTTP_X_ATLAS_TOKEN'] : '';
+$body = json_decode(file_get_contents('php://input'), true);
+$email = isset($body['email']) ? strtolower(trim($body['email'])) : '';
+
 $expected = is_file($tokenFile) ? trim(file_get_contents($tokenFile)) : '';
-if ($expected === '' || !hash_equals($expected, $token)) {
+$token    = isset($_SERVER['HTTP_X_ATLAS_TOKEN']) ? $_SERVER['HTTP_X_ATLAS_TOKEN'] : '';
+// master token OR per-tenant token: SHA256(master + lowercase email).
+// The operator derives a per-tenant token so one leaked token cannot register other tenants.
+$perTenant = ($expected !== '' && $email !== '') ? hash('sha256', $expected . $email) : '';
+$authorized = ($expected !== '' && $token !== '') &&
+              (hash_equals($expected, $token) || ($perTenant !== '' && hash_equals($perTenant, $token)));
+if (!$authorized) {
   http_response_code(403);
   echo json_encode(['error' => 'bad token']);
   exit;
 }
 
-$body = json_decode(file_get_contents('php://input'), true);
-if (!$body || empty($body['email'])) {
+if (!$body || $email === '') {
   http_response_code(400);
   echo json_encode(['error' => 'bad body']);
   exit;

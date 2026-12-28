@@ -48,7 +48,7 @@ opt-out, and the machine keeps itself current afterwards.
 | Remote assist | self-hosted MeshCentral agent + RustDesk; DWService cloud agent as independent fallback | `-NoRemoteAssist` |
 | Mail | Thunderbird profile preconfigured (IMAP/SMTP, password on first run) | `-NoMail` |
 | SSO | Desktop\Atlas shortcuts to the Authentik portals | — |
-| Statistics | opt-in productivity statistics to the Atlas Hub (yours to remove, one command) | `-NoStats` |
+| Statistics | **off by default** — pass `-Stats` to enable productivity statistics to the Atlas Hub (yours to remove, one command) | enabled by `-Stats` |
 | Self-update | `AtlasUpdater` daily task: app upgrades, Tailscale keepalive, tooling refresh from this repo | — |
 | Enrollment | summary POSTed to the registry so the operator can provision your accounts | — |
 

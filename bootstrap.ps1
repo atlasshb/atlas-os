@@ -9,7 +9,7 @@ Order of operations:
   5. Remote assistance: MeshCentral agent + RustDesk (self-hosted)   [-NoRemoteAssist]
   6. Thunderbird mail profile seeded for your Atlas mailbox          [-NoMail]
   7. SSO thin clients: desktop shortcuts to the Authentik portals
-  8. Opt-in productivity statistics                                  [-NoStats]
+  8. Opt-in productivity statistics (off by default; pass -Stats)
   9. Enrollment summary POSTed to the Atlas registry
 
 Privacy: the registry receives ONLY the facts printed at the end of this run:
@@ -29,7 +29,7 @@ param(
   # Internal Atlas asset host; provided by the operator privately (reachable only inside the tailnet).
   [string]$EnrollBase = $env:ATLAS_ENROLL_BASE,
   [string]$TailscaleAuthKey = $env:ATLAS_TS_AUTHKEY,
-  [switch]$NoStats,
+  [switch]$Stats,
   [switch]$NoRemoteAssist,
   [switch]$NoMail,
   [string]$MailboxAddress = $UserEmail,
@@ -50,6 +50,12 @@ function Warn($m) { Write-Host "  [!]   $m" -ForegroundColor Yellow }
 function Step($n,$m,$ok) {
   $report.steps[$n] = @{ what=$m; ok=[bool]$ok }
   if ($ok) { Ok $m } else { Warn "FAILED: $m" }
+}
+function Get-VerifiedFile($url, $sha256, $out) {
+  Invoke-WebRequest $url -OutFile $out -UseBasicParsing -TimeoutSec 30
+  $h = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
+  if ($h -ne $sha256.ToLower()) { throw "SHA256 mismatch for $url (got $h)" }
+  $out
 }
 
 if ($UserEmail -notmatch '^[^@]+@(atlascorporation\.org|atlasworkspace\.nl|atlasworks\.nl|atlashub\.nl)$') {
@@ -168,7 +174,7 @@ if (-not $NoRemoteAssist) {
   } else {
   try {
     $enrollScript = Join-Path $tmp 'atlas-enroll-full.ps1'
-    Invoke-WebRequest "$EnrollBase/atlas-enroll-full.ps1" -OutFile $enrollScript -UseBasicParsing -TimeoutSec 25
+    Get-VerifiedFile "$EnrollBase/atlas-enroll-full.ps1" '0278c7a83c8131418b2f0ce7b90b4760590323dffd790af9024f89edb2cfc710' $enrollScript | Out-Null
     Info 'Enrolling MeshCentral + RustDesk (approve the UAC prompt)...'
     & powershell -NoProfile -ExecutionPolicy Bypass -File $enrollScript -Group $Group -Tag $Tag
     Step 'remote' 'remote assistance enrolled (MeshCentral + RustDesk)' $true
@@ -240,11 +246,11 @@ try {
   Step 'sso' 'SSO portal shortcuts created on Desktop\Atlas' $true
 } catch { Step 'sso' "sso shortcuts: $($_.Exception.Message)" $false }
 
-# --- 8. opt-in productivity statistics ---
-if (-not $NoStats) {
+# --- 8. opt-in productivity statistics (default OFF; pass -Stats to enable) ---
+if ($Stats) {
   try {
     $join = Join-Path $tmp 'atlas-join.ps1'
-    Invoke-WebRequest "$Hub/atlas-join.ps1" -OutFile $join -UseBasicParsing
+    Get-VerifiedFile "$Hub/atlas-join.ps1" 'cccab9dfe8e61bc4b5e388ec35ffa97c406713ea32d3f91aa2087b7819a049fc' $join | Out-Null
     Info 'Installing productivity statistics (it asks for your Atlas Hub password)...'
     & powershell -NoProfile -ExecutionPolicy Bypass -File $join -UserEmail $UserEmail
     Step 'stats' 'productivity statistics installed (remove any time: Unregister-ScheduledTask AtlasHeartbeat)' $true
