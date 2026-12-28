@@ -64,11 +64,13 @@ Tailscale auth key) are delivered privately and never live in this repo.
 
 ## Server side
 
-[`server/enroll.php`](server/enroll.php) validates a shared token and appends
-the device record to an operator registry plus a per-user pubkey store, which
+[`server/enroll.php`](server/enroll.php) validates a token and appends the
+device record to an operator registry plus a per-user pubkey store, which
 drives provisioning: SSH `authorized_keys`, tailnet tagging, Authentik accounts,
-mailboxes, GitHub invites. Deploy on any PHP host; keep the token file outside
-the webroot.
+mailboxes, GitHub invites. Two token levels: the master token, or a
+**per-tenant token** = `SHA256(master + lowercase email)` — derive it per
+employee so one leaked token cannot register anyone else. Deploy on any PHP
+host; keep the master token file outside the webroot.
 
 ## Operator checklist after a new enrollment
 
