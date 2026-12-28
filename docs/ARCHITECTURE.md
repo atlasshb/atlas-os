@@ -8,10 +8,10 @@
    2. ssh-keygen ed25519               |-- enroll.php     (token-gated registry + pubkey store)
    3. tailscale up ---------------->   tailnet (100.64/10) --> operator sees device in admin
    4. winget apps (git/gh/code/tb)
-   5. remote assist --------------->   http://100.109.245.16/setup
+   5. remote assist --------------->   internal asset host (tailnet-only)
    |                                    |-- atlas-enroll-full.ps1 (MeshCentral + RustDesk)
    |                                    |-- mesh/<group>.msh, pro/rustdesk.exe
-   6. thunderbird seed ------------>   mail.atlascorporation.org (IMAP 993 / SMTP 465)
+   6. thunderbird seed ------------>   mail.atlasworkspace.nl (IMAP 993 / SMTP 465)
    7. SSO shortcuts ---------------->   auth/my/docs/code.atlascorporation.org (Authentik)
    8. heartbeat (opt-in) ---------->   atlashub.nl/heartbeat.php (aggregate counts)
    9. enroll POST ----------------->   enroll.php -> enroll-registry.json + pubkeys dir

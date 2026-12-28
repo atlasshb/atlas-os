@@ -1,6 +1,0 @@
-﻿=== run 2026-12-28T12:54:56.8587795+01:00 ===
-rustdesk: config present
-rustdesk: Running
-mesh: Running
-dwagent: Stopped / Disabled (retired, stays off)
-done

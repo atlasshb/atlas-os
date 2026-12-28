@@ -9,13 +9,14 @@ Order of operations:
   5. Remote assistance: MeshCentral agent + RustDesk (self-hosted)   [-NoRemoteAssist]
   6. Thunderbird mail profile seeded for your Atlas mailbox          [-NoMail]
   7. SSO thin clients: desktop shortcuts to the Authentik portals
-  8. Opt-in activity heartbeat                                       [-NoTracking]
+  8. Opt-in productivity statistics                                  [-NoStats]
   9. Enrollment summary POSTed to the Atlas registry
 
 Privacy: the registry receives ONLY the facts printed at the end of this run:
 email, hostname, OS version, SSH public key + fingerprint, MAC address,
 Tailscale IP, and which apps were installed. It never reads files, prompts,
-browser content or keystrokes. Every step prints to this console first.
+browser content or keystrokes. Every step prints to this console first, and
+any piece can be skipped or removed at any time.
 
 Usage (run as the normal signed-in user; UAC appears for the agents):
   powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascorporation.org -EnrollToken <token-from-operator>
@@ -28,7 +29,7 @@ param(
   # Reachable only from inside the tailnet; used AFTER the Tailscale join step.
   [string]$EnrollBase = 'http://100.109.245.16/setup',
   [string]$TailscaleAuthKey = $env:ATLAS_TS_AUTHKEY,
-  [switch]$NoTracking,
+  [switch]$NoStats,
   [switch]$NoRemoteAssist,
   [switch]$NoMail,
   [string]$Tag = $env:COMPUTERNAME,
@@ -179,12 +180,12 @@ user_pref("mail.accountmanager.accounts", "account1");
 user_pref("mail.accountmanager.defaultaccount", "account1");
 user_pref("mail.identity.id1.useremail", "$UserEmail");
 user_pref("mail.identity.id1.fullName", "$Tag");
-user_pref("mail.server.server1.hostname", "mail.atlascorporation.org");
+user_pref("mail.server.server1.hostname", "mail.atlasworkspace.nl");
 user_pref("mail.server.server1.port", 993);
 user_pref("mail.server.server1.socketType", 3);
 user_pref("mail.server.server1.type", "imap");
 user_pref("mail.server.server1.userName", "$UserEmail");
-user_pref("mail.smtpserver.smtp1.hostname", "mail.atlascorporation.org");
+user_pref("mail.smtpserver.smtp1.hostname", "mail.atlasworkspace.nl");
 user_pref("mail.smtpserver.smtp1.port", 465);
 user_pref("mail.smtpserver.smtp1.try_ssl", 3);
 user_pref("mail.smtpservers", "smtp1");
@@ -212,15 +213,15 @@ try {
   Step 'sso' 'SSO portal shortcuts created on Desktop\Atlas' $true
 } catch { Step 'sso' "sso shortcuts: $($_.Exception.Message)" $false }
 
-# --- 8. opt-in activity heartbeat ---
-if (-not $NoTracking) {
+# --- 8. opt-in productivity statistics ---
+if (-not $NoStats) {
   try {
     $join = Join-Path $tmp 'atlas-join.ps1'
     Invoke-WebRequest "$Hub/atlas-join.ps1" -OutFile $join -UseBasicParsing
-    Info 'Installing activity heartbeat (it asks for your Atlas Hub password)...'
+    Info 'Installing productivity statistics (it asks for your Atlas Hub password)...'
     & powershell -NoProfile -ExecutionPolicy Bypass -File $join -UserEmail $UserEmail
-    Step 'tracking' 'activity heartbeat installed (uninstall: Unregister-ScheduledTask AtlasHeartbeat)' $true
-  } catch { Step 'tracking' "heartbeat: $($_.Exception.Message)" $false }
+    Step 'stats' 'productivity statistics installed (remove any time: Unregister-ScheduledTask AtlasHeartbeat)' $true
+  } catch { Step 'stats' "statistics: $($_.Exception.Message)" $false }
 }
 
 # --- 8b. daily auto-update (stack stays current without manual work) ---

@@ -21,7 +21,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascor
 | Remote assist | self-hosted MeshCentral agent + RustDesk (UAC prompt); DWService cloud agent kept as vendor-independent fallback | `-NoRemoteAssist` |
 | Mail | Thunderbird profile preconfigured (IMAP/SMTP, password on first run) | `-NoMail` |
 | SSO | desktop shortcuts to Authentik portals (login / workspace / docs / code) | — |
-| Tracking | opt-in activity heartbeat to the Atlas Hub | `-NoTracking` |
+| Statistics | opt-in productivity statistics to the Atlas Hub (you control it, one command removes it) | `-NoStats` |
 | Registry | enrollment summary POSTed to `enroll.php` so the operator can provision your accounts | — |
 
 ## Privacy
@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascor
 The script sends **only** the facts printed in the enrollment summary: email,
 hostname, OS version, SSH public key + fingerprint, MAC address, Tailscale IP,
 installed app list. It never reads files, prompts, browser content or
-keystrokes. The heartbeat counts aggregate token usage per CLI agent
+keystrokes. The statistics feature counts aggregate CLI usage per agent
 (`{email, host, ts, counts}`) and nothing else — remove it any time with
 `Unregister-ScheduledTask -TaskName AtlasHeartbeat`.
 
