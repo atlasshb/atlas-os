@@ -21,9 +21,9 @@ if (-not (Test-Path $rdCfg)) {
 Start-Service rustdesk -ErrorAction Continue
 Start-Service 'Mesh Agent' -ErrorAction Continue
 
-# 2. DWService: retire (stop + disable) per atlas-enroll spec
-Stop-Service dwagent -Force -ErrorAction Continue
-Set-Service dwagent -StartupType Disabled -ErrorAction Continue
+# 2. DWService: kept as vendor-cloud fallback (independent of Atlas servers)
+Set-Service dwagent -StartupType Automatic -ErrorAction Continue
+Start-Service dwagent -ErrorAction Continue
 
 Get-Service rustdesk, 'Mesh Agent', dwagent |
   Select-Object Name, Status, StartType |
