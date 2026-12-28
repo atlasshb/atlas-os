@@ -1,0 +1,65 @@
+{
+  "name": "atlas-os",
+  "version": "1.0.0",
+  "description": "Atlas OS — unified operator shell for Atlas Corporation",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "publish": "electron-builder --win --publish always"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.3"
+  },
+  "build": {
+    "appId": "nl.atlascorporation.os",
+    "productName": "Atlas OS",
+    "copyright": "Atlas Corporation 2026",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "preload.js",
+      "main.js",
+      "lib/**",
+      "renderer/**",
+      "node_modules/**"
+    ],
+    "extraResources": [
+      {
+        "from": "renderer/assets",
+        "to": "assets",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "renderer/assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "installerIcon": "renderer/assets/icon.ico",
+      "uninstallerIcon": "renderer/assets/icon.ico",
+      "shortcutName": "Atlas OS",
+      "runAfterFinish": true
+    },
+    "publish": {
+      "provider": "generic",
+      "url": "http://178.105.85.200/downloads/"
+    }
+  }
+}

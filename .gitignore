@@ -1,5 +1,5 @@
-# local artifacts
-*.json
-!docs/**/*.json
-atlasos-enroll.json
-*-result.txt
+dogfood-log.txt
+compact-result.txt
+compact.dp
+*.txt
+!docs/**/*.md

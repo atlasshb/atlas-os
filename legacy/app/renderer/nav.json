@@ -1,0 +1,28 @@
+[
+  {
+    "group": "AI",
+    "icon": "🧠",
+    "surfaces": [
+      { "id": "router", "label": "LLM Router", "icon": "🧠", "local": "http://localhost:8888/v1/models", "scope": "local-only" },
+      { "id": "ollama", "label": "Ollama",     "icon": "🦙", "local": "http://localhost:11434/api/tags",  "scope": "local-only" }
+    ]
+  },
+  {
+    "group": "Portal",
+    "icon": "🏠",
+    "surfaces": [
+      { "id": "hub",   "label": "Portal", "icon": "🏠", "vps": "http://178.105.85.200/portal.html", "scope": "vps-only" },
+      { "id": "fleet", "label": "Fleet",  "icon": "🚀", "vps": "http://178.105.85.200/fleet.html",  "scope": "vps-only" },
+      { "id": "pos",   "label": "POS",    "icon": "📟", "vps": "http://178.105.85.200/pos.html",    "scope": "vps-only" },
+      { "id": "money", "label": "Money",  "icon": "💰", "vps": "http://178.105.85.200/money.html",  "scope": "vps-only" }
+    ]
+  },
+  {
+    "group": "Admin",
+    "icon": "🛠",
+    "surfaces": [
+      { "id": "odoo", "label": "Odoo",        "icon": "🏢", "vps": "http://100.93.16.81:8069",  "scope": "vps-only" },
+      { "id": "mesh", "label": "MeshCentral", "icon": "🖥", "vps": "https://100.93.16.81:4433", "scope": "vps-only" }
+    ]
+  }
+]
