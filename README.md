@@ -16,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascor
 |---|---|---|
 | SSH | ed25519 keypair generated; **public** key + fingerprint registered | always on |
 | Tailscale | installed if missing, joins the Atlas tailnet; tailnet IP + MAC registered | interactive login, no secret in repo |
-| Apps | Git, GitHub CLI, VS Code, Thunderbird via winget | — |
+| Apps | base: Git, gh, VS Code, Thunderbird, 7-Zip, Chrome, Bitwarden, Nextcloud client, Notepad++ + **AI workline: Paseo, Claude Code, Codex** — `-Workload dev` adds Node, Python, uv, Docker Desktop, PowerToys, jq/bat/fd/fzf, DBeaver — `-Workload media` adds OBS, HandBrake, GIMP, Krita, Audacity, Kdenlive, ImageMagick | — |
 | Remote assist | self-hosted MeshCentral agent + RustDesk (UAC prompt) | `-NoRemoteAssist` |
 | Mail | Thunderbird profile preconfigured (IMAP/SMTP, password on first run) | `-NoMail` |
 | SSO | desktop shortcuts to Authentik portals (login / workspace / docs / code) | — |

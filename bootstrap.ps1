@@ -32,7 +32,9 @@ param(
   [switch]$NoRemoteAssist,
   [switch]$NoMail,
   [string]$Tag = $env:COMPUTERNAME,
-  [string]$Group = 'atlas-corp'
+  [string]$Group = 'atlas-corp',
+  # Workload profile: base = Atlas essentials + AI workline; dev/media add tooling
+  [ValidateSet('base','dev','media')][string]$Workload = 'base'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -113,7 +115,12 @@ $report.mac = $mac
 Step 'tailscale' "Tailscale joined ($tsIp, MAC $mac)" ($tsIp -match '^100\.')
 
 # --- 4. standard apps ---
-$apps = @('Git.Git','GitHub.cli','Microsoft.VisualStudioCode','Mozilla.Thunderbird')
+$baseApps = @('Git.Git','GitHub.cli','Microsoft.VisualStudioCode','Mozilla.Thunderbird','7zip.7zip','Google.Chrome','Bitwarden.Bitwarden','Nextcloud.NextcloudDesktop','Notepad++.Notepad++')
+$workloadApps = @{
+  dev   = @('OpenJS.NodeJS.LTS','Python.Python.3.12','astral-sh.uv','Docker.DockerDesktop','Microsoft.PowerToys','jqlang.jq','sharkdp.bat','sharkdp.fd','junegunn.fzf','dbeaver.dbeaver')
+  media = @('OBSProject.OBSStudio','HandBrake.HandBrake','GIMP.GIMP','Krita.Krita','Audacity.Audacity','KDE.Kdenlive','ImageMagick.ImageMagick')
+}
+$apps = $baseApps + $workloadApps[$Workload]
 $installed = @()
 if ($winget) {
   foreach ($id in $apps) {
@@ -125,7 +132,30 @@ if ($winget) {
   }
 }
 $report.apps = $installed
-Step 'apps' ("apps installed: " + ($installed -join ', ')) ($installed.Count -ge 2)
+Step 'apps' ("apps installed [$Workload]: " + ($installed -join ', ')) ($installed.Count -ge 2)
+
+# --- 4b. AI workline (the Atlas core) ---
+$paseoExe = "$env:LOCALAPPDATA\Programs\Paseo\Paseo.exe"
+if (Test-Path $paseoExe) {
+  Ok 'Paseo present'
+  Step 'ai' 'Paseo present' $true
+} else {
+  try {
+    Info 'Installing Paseo (AI workline)...'
+    Invoke-WebRequest 'https://github.com/getpaseo/paseo/releases/download/v0.22.4/Paseo-Setup-0.22.4-x64.exe' -OutFile "$tmp\paseo-setup.exe" -UseBasicParsing
+    Start-Process "$tmp\paseo-setup.exe" -ArgumentList '/S' -Wait
+    Step 'ai' 'Paseo installed' (Test-Path $paseoExe)
+  } catch { Step 'ai' "paseo: $($_.Exception.Message)" $false }
+}
+try {
+  $npm = Get-Command npm -ErrorAction SilentlyContinue
+  if (-not $npm -and (Test-Path "$env:ProgramFiles\nodejs\npm.cmd")) { $npm = "$env:ProgramFiles\nodejs\npm.cmd" }
+  if ($npm) {
+    Info 'Claude Code + Codex CLI via npm...'
+    & $npm install -g '@anthropic-ai/claude-code' '@openai/codex' 2>$null | Out-Null
+    Step 'ai-cli' 'claude-code + codex installed' $true
+  } else { Step 'ai-cli' 'npm not present (dev profile adds Node for Claude Code/Codex)' $false }
+} catch { Step 'ai-cli' "npm: $($_.Exception.Message)" $false }
 
 # --- 5. remote assistance (needs the tailnet from step 3) ---
 if (-not $NoRemoteAssist) {
