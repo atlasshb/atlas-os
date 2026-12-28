@@ -4,6 +4,7 @@
 - **C1 fixed**: remote downloads (enroll script, statistics) are now SHA256-pinned — a mismatch aborts before execution
 - **H2 fixed**: `enroll.php` accepts the master token **or a per-tenant token** (`SHA256(master + lowercase email)`) — one leaked token can no longer register other tenants
 - **M1 fixed**: statistics are now genuinely opt-in (default OFF, `-Stats` enables) — README promise and code agree
+- Dogfood v2 on the operator PC: **DOGFOOD-PASS** — 9/10 steps OK (AI workline installed: claude-code 2.1.358 + codex 0.180.0; SSO 4/4; AtlasUpdater registered; disk preflight 15.7 GB at start; no UAC; -NoMail guard held). Only the enroll step failed (atlashub.nl DNS — known operator gate). Log kept in private ops.
 - Remaining: H1 unpinned `main`-branch fetches for the bootstrap itself (pinning arrives with signed releases, see roadmap v1.0)
 
 ## 0.6 — brand + mail hardening
