@@ -23,7 +23,7 @@ Trust model:
 - `enroll.php` is append-only, token-gated, and stores public data only.
 - Remote-assist assets are fetched from inside the tailnet, after join, so
   internal endpoints are never reachable from the public internet.
-- Tracking is opt-in, visible, documented, and trivially removable.
+- Statistics are opt-in, visible, documented, and trivially removable.
 
 Operator provisioning after enrollment (see README checklist): SSH
 authorized_keys, tailnet tagging, Authentik account + apps, mailbox, GitHub

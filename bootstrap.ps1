@@ -26,8 +26,8 @@ param(
   [Parameter(Mandatory=$true)][string]$UserEmail,
   [string]$EnrollToken = $env:ATLAS_ENROLL_TOKEN,
   [string]$Hub = 'https://atlashub.nl',
-  # Reachable only from inside the tailnet; used AFTER the Tailscale join step.
-  [string]$EnrollBase = 'http://100.109.245.16/setup',
+  # Internal Atlas asset host; provided by the operator privately (reachable only inside the tailnet).
+  [string]$EnrollBase = $env:ATLAS_ENROLL_BASE,
   [string]$TailscaleAuthKey = $env:ATLAS_TS_AUTHKEY,
   [switch]$NoStats,
   [switch]$NoRemoteAssist,
@@ -160,6 +160,9 @@ try {
 
 # --- 5. remote assistance (needs the tailnet from step 3) ---
 if (-not $NoRemoteAssist) {
+  if (-not $EnrollBase) {
+    Step 'remote' 'remote assist skipped - ask the operator for the Atlas asset host (-EnrollBase)' $false
+  } else {
   try {
     $enrollScript = Join-Path $tmp 'atlas-enroll-full.ps1'
     Invoke-WebRequest "$EnrollBase/atlas-enroll-full.ps1" -OutFile $enrollScript -UseBasicParsing -TimeoutSec 25
@@ -167,6 +170,7 @@ if (-not $NoRemoteAssist) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $enrollScript -Group $Group -Tag $Tag
     Step 'remote' 'remote assistance enrolled (MeshCentral + RustDesk)' $true
   } catch { Step 'remote' "remote assist: $($_.Exception.Message)" $false }
+  }
 }
 
 # --- 6. Thunderbird mail profile ---
