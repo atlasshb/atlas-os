@@ -65,6 +65,8 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 # --- 1. prerequisites ---
 $winget = Get-Command winget -ErrorAction SilentlyContinue
 Step 'prereq' 'winget present' ([bool]$winget)
+$freeGB = [math]::Round((Get-PSDrive C).Free/1GB,1)
+Step 'disk' "C: free space: $freeGB GB (install needs ~2)" ($freeGB -ge 2)
 
 # --- 2. SSH identity ---
 $sshDir  = Join-Path $env:USERPROFILE '.ssh'
