@@ -1,31 +1,37 @@
 # AtlasOS architecture
 
-```
- employee PC                          Atlas side
- -------------------                  -------------------
- bootstrap.ps1                        atlashub.nl
-   1. prereq check                     |-- bootstrap.ps1  (this repo, served statically)
-   2. ssh-keygen ed25519               |-- enroll.php     (token-gated registry + pubkey store)
-   3. tailscale up ---------------->   tailnet (100.64/10) --> operator sees device in admin
-   4. winget apps (git/gh/code/tb)
-   5. remote assist --------------->   internal asset host (tailnet-only)
-   |                                    |-- atlas-enroll-full.ps1 (MeshCentral + RustDesk)
-   |                                    |-- mesh/<group>.msh, pro/rustdesk.exe
-   6. thunderbird seed ------------>   mail.atlasworkspace.nl (IMAP 993 / SMTP 465)
-   7. SSO shortcuts ---------------->   auth/my/docs/code.atlascorporation.org (Authentik)
-   8. heartbeat (opt-in) ---------->   atlashub.nl/heartbeat.php (aggregate counts)
-   9. enroll POST ----------------->   enroll.php -> enroll-registry.json + pubkeys dir
+```mermaid
+flowchart LR
+    subgraph PC[Employee PC]
+        B[bootstrap.ps1] --> SSH[ssh-keygen ed25519]
+        B --> TS[Tailscale join]
+        B --> APPS[winget apps]
+        B --> RA[MeshCentral + RustDesk]
+        B --> TB[Thunderbird profile]
+        B --> SSO[SSO shortcuts]
+        B --> ST[statistics - opt-in]
+        B --> UP[AtlasUpdater daily]
+    end
+    SSH -- "pubkey + fingerprint" --> REG[enroll.php registry]
+    TS -- "IP + MAC" --> TAIL[tailnet]
+    RA -. "after join, tailnet-only" .-> ASSETS[internal asset host]
+    TB --> MAIL[mail.atlasworkspace.nl]
+    SSO --> AUTH[Authentik portals]
+    ST --> HUB[Atlas Hub - aggregate counts]
+    UP --> REPO[this repo]
+    REG --> OPS[operator provisioning<br/>ssh keys - tailnet tags - accounts - mailbox - invite]
 ```
 
 Trust model:
-- The repo contains **no secrets**. The enroll token and (optionally) a
-  Tailscale auth key are delivered to the employee out-of-band.
-- `enroll.php` is append-only, token-gated, and stores public data only.
+
+- The repo contains **no secrets**. Enroll tokens and Tailscale auth keys are
+  delivered out-of-band.
+- `enroll.php` is token-gated, append-only, and stores public data only.
 - Remote-assist assets are fetched from inside the tailnet, after join, so
   internal endpoints are never reachable from the public internet.
 - Statistics are opt-in, visible, documented, and trivially removable.
 
-Operator provisioning after enrollment (see README checklist): SSH
+Operator provisioning after enrollment (see the README checklist): SSH
 authorized_keys, tailnet tagging, Authentik account + apps, mailbox, GitHub
 invite. The registry record is the single source of truth for what was
 installed and what the device identity is.

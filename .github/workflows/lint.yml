@@ -8,12 +8,11 @@ jobs:
       - name: PowerShell parse check
         shell: pwsh
         run: |
-          $errs = $null
-          foreach ($f in @('bootstrap.ps1','atlas-update.ps1','fix-services.ps1','fix-services2.ps1','fix-services3.ps1')) {
+          foreach ($f in @('bootstrap.ps1','atlas-update.ps1')) {
             if (Test-Path $f) {
               $e = $null
               [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$e)
-              if ($e.Count -gt 0) { $e | ForEach-Object { Write-Error "$f: $($_.Message)" } ; exit 1 }
+              if ($e.Count -gt 0) { $e | ForEach-Object { Write-Error ("{0}: {1}" -f $f, $_.Message) }; exit 1 }
               Write-Host "OK $f"
             }
           }
@@ -22,4 +21,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: PHP lint
-        run: php -l server/enroll.php 2>/dev/null || echo "php not available on runner - skipped"
+        run: |
+          if command -v php >/dev/null; then php -l server/enroll.php; else echo "php unavailable - skipped"; fi

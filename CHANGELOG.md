@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.5 — brand + governance pass
+- CI fixed (workflow inline-script parse bug) and green
+- README hero, badges, mermaid-ready docs; SECURITY/CONTRIBUTING/CHANGELOG added
+- Description updated (no "tracking" wording anywhere)
+
+## 0.4 — external-review scrub
+- Ops tooling moved to the private ops directory (RustDesk key, internal IPs, personal references out of the public repo)
+- Mail host corrected to mail.atlasworkspace.nl
+- "tracking" wording replaced with opt-in productivity statistics (`-NoStats`)
+- Asset host no longer hardcoded; operator provides `-EnrollBase`
+
+## 0.3 — self-updating + basics
+- `AtlasUpdater` daily task: winget upgrades, Tailscale keepalive, tooling refresh
+- Super Productivity added to the base set
+- GitHub Actions parse-check workflow
+- Legacy Electron prototype moved to `legacy/app/`
+
+## 0.2 — access + profiles
+- `-Workload base|dev|media`
+- AI workline: Paseo, Claude Code, Codex CLI
+- Basics: 7-Zip, Chrome, Bitwarden, Nextcloud client, Notepad++
+
+## 0.1 — first bootstrap
+- SSH identity, Tailscale join, core apps, remote assist, Thunderbird seed,
+  SSO shortcuts, opt-in heartbeat, enrollment POST
