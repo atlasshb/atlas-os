@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- CSP: self only for connect-src — all network egress (local AI 8888/11434, VPS
+     feeds, SSH, WebDAV) happens in the MAIN process via IPC, never from the renderer.
+     frame-src lists the hosts the Workspace webviews may embed. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-src http://localhost:7000 http://127.0.0.1:7000 http://localhost:7720 http://127.0.0.1:7720 http://100.93.16.81 https://100.93.16.81 http://178.105.85.200 https://178.105.85.200 https://*.atlascorporation.nl;">
+<title>Atlas OS</title>
+<style>
+/* ════ ATLAS CORP DESIGN SYSTEM — harvested from atlasworkspace.eu ════ */
+:root {
+  --bg:#070c18; --bg2:#040813; --bg3:#0d1526; --panel:#0d1526; --surface2:#111e35;
+  --border:rgba(59,130,246,.18); --border2:rgba(59,130,246,.34);
+  --accent:#3b82f6; --accent2:#2563eb;
+  --text:#e2e8f0; --muted:#94a3b8; --dim:#4b6080;
+  --green:#22c55e; --yellow:#eab308; --red:#ef4444; --cyan:#38bdf8; --violet:#8b5cf6;
+  --header-h:42px; --tabbar-h:48px; --footer-h:26px;
+  --mono:'JetBrains Mono','Cascadia Code',ui-monospace,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,sans-serif;
+  --glow-blue:0 0 18px rgba(59,130,246,.35);
+  --glow-soft:0 0 0 1px rgba(59,130,246,.12),0 8px 30px rgba(2,6,18,.6);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  color:var(--text); font-family:var(--sans); display:flex; flex-direction:column;
+  height:100vh; overflow:hidden; user-select:none; letter-spacing:.01em;
+  background:
+    radial-gradient(1100px 600px at 84% -12%, rgba(59,130,246,.13), transparent 60%),
+    radial-gradient(820px 560px at -12% 108%, rgba(139,92,246,.10), transparent 60%),
+    linear-gradient(180deg,#070c18,#05080f);
+}
+/* faint engineering grid */
+body::before{
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:linear-gradient(rgba(59,130,246,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(59,130,246,.045) 1px,transparent 1px);
+  background-size:46px 46px; mask-image:radial-gradient(circle at 50% 40%,#000 0%,transparent 85%);
+}
+body > * { position:relative; z-index:1; }
+
+/* ── Header ── */
+#header { height:var(--header-h); background:linear-gradient(180deg,rgba(13,21,38,.92),rgba(7,12,24,.92)); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 14px; gap:11px; flex-shrink:0; -webkit-app-region:drag; box-shadow:0 1px 0 rgba(59,130,246,.12),0 6px 20px rgba(0,0,0,.35); }
+.win-controls { display:flex; gap:7px; -webkit-app-region:no-drag; }
+.wbtn { width:12px; height:12px; border-radius:50%; border:none; cursor:pointer; }
+.wbtn.close{background:#ff5f57;} .wbtn.min{background:#febc2e;} .wbtn.max{background:#28c840;}
+#brand { width:24px; height:24px; border-radius:7px; background:linear-gradient(135deg,var(--accent),var(--violet)); display:grid; place-items:center; font-weight:800; color:#fff; font-size:13px; -webkit-app-region:no-drag; box-shadow:var(--glow-blue); }
+#app-title { font-size:13px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#fff; }
+#app-title small { font-family:var(--mono); font-size:9px; color:var(--dim); font-weight:400; margin-left:8px; letter-spacing:.04em; text-transform:none; }
+#header-spacer { flex:1; }
+#cost-badge { -webkit-app-region:no-drag; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.05em; padding:4px 11px; border-radius:20px; background:rgba(34,197,94,.10); border:1px solid rgba(34,197,94,.45); color:#4ade80; box-shadow:0 0 14px rgba(34,197,94,.18); }
+
+/* ── Tab bar ── */
+#tabbar { height:var(--tabbar-h); background:rgba(4,8,19,.55); backdrop-filter:blur(6px); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 10px; gap:5px; flex-shrink:0; }
+.tab { display:flex; align-items:center; gap:8px; padding:8px 16px; border-radius:9px; cursor:pointer; font-size:12.5px; font-weight:600; letter-spacing:.02em; color:var(--muted); border:1px solid transparent; transition:.14s; }
+.tab:hover { background:rgba(59,130,246,.08); color:var(--text); }
+.tab.active { background:rgba(59,130,246,.16); color:#bfdbfe; border-color:var(--border2); box-shadow:inset 0 0 0 1px rgba(59,130,246,.18),0 0 18px rgba(59,130,246,.22); text-shadow:0 0 12px rgba(59,130,246,.55); }
+.tab .ic { font-size:15px; }
+
+/* ── Content ── */
+#content { flex:1; position:relative; overflow:hidden; }
+.pane { position:absolute; inset:0; display:none; overflow:hidden; }
+.pane.active { display:flex; }
+
+/* ── CHAT ── */
+#pane-chat { flex-direction:column; }
+.chat-toolbar { display:flex; align-items:center; gap:10px; padding:11px 16px; border-bottom:1px solid var(--border); background:rgba(7,12,24,.5); flex-shrink:0; }
+.chat-toolbar select { background:var(--surface2); border:1px solid var(--border2); color:var(--text); font-size:12px; padding:7px 11px; border-radius:8px; outline:none; cursor:pointer; max-width:320px; font-family:var(--mono); }
+.chat-toolbar select:focus { border-color:var(--accent); box-shadow:var(--glow-blue); }
+.tbtn { background:var(--surface2); border:1px solid var(--border); color:var(--muted); font-size:11px; font-weight:600; padding:7px 12px; border-radius:8px; cursor:pointer; transition:.14s; }
+.tbtn:hover { border-color:var(--border2); color:var(--text); box-shadow:0 0 14px rgba(59,130,246,.18); }
+.tbtn.primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; border-color:transparent; box-shadow:var(--glow-blue); }
+.tbtn.primary:hover:not(:disabled) { filter:brightness(1.1); }
+.tbtn:disabled { opacity:.4; cursor:not-allowed; box-shadow:none; }
+.chat-toolbar .spacer { flex:1; }
+.chat-msgs { flex:1; overflow-y:auto; padding:20px 16px; display:flex; flex-direction:column; gap:15px; }
+.msg { display:flex; gap:11px; max-width:840px; }
+.msg.user { align-self:flex-end; flex-direction:row-reverse; }
+.avatar { width:30px; height:30px; border-radius:8px; display:grid; place-items:center; font-size:12px; font-weight:800; flex-shrink:0; font-family:var(--mono); }
+.msg.user .avatar { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; box-shadow:var(--glow-blue); }
+.msg.atlas .avatar { background:linear-gradient(135deg,var(--accent),var(--violet)); color:#fff; box-shadow:0 0 16px rgba(139,92,246,.35); }
+.bubble { padding:12px 15px; border-radius:13px; font-size:13.5px; line-height:1.6; white-space:pre-wrap; word-break:break-word; user-select:text; }
+.msg.user .bubble { background:linear-gradient(135deg,rgba(59,130,246,.22),rgba(37,99,235,.16)); border:1px solid var(--border2); color:#eaf2ff; border-bottom-right-radius:3px; }
+.msg.atlas .bubble { background:rgba(17,30,53,.7); border:1px solid var(--border); border-bottom-left-radius:3px; box-shadow:var(--glow-soft); }
+.bubble code { background:rgba(0,0,0,.4); padding:1px 6px; border-radius:4px; font-family:var(--mono); font-size:12px; color:#93c5fd; }
+.bubble pre { background:var(--bg2); border:1px solid var(--border); padding:11px; border-radius:8px; overflow-x:auto; margin:7px 0; }
+.bubble pre code { background:none; padding:0; }
+.msg-meta { font-family:var(--mono); font-size:10px; color:var(--dim); margin-top:7px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.mbadge { padding:2px 8px; border-radius:5px; font-weight:700; font-size:9px; letter-spacing:.06em; text-transform:uppercase; }
+.mbadge.local { background:rgba(34,197,94,.14); color:#6ee7b7; border:1px solid rgba(34,197,94,.3); }
+.mbadge.cloud { background:rgba(139,92,246,.16); color:#d8b4fe; border:1px solid rgba(139,92,246,.3); }
+.free-tag { color:var(--green); font-weight:700; }
+.chat-welcome { margin:auto; text-align:center; color:var(--muted); display:flex; flex-direction:column; gap:10px; max-width:500px; }
+.chat-welcome h2 { color:#fff; font-size:22px; font-weight:800; letter-spacing:.01em; text-shadow:0 0 24px rgba(59,130,246,.45); }
+.chat-welcome p { font-size:13px; line-height:1.6; }
+.chat-input-wrap { border-top:1px solid var(--border); padding:13px 16px; background:rgba(7,12,24,.55); flex-shrink:0; }
+.chat-input-row { display:flex; gap:11px; align-items:flex-end; }
+.chat-input-row textarea { flex:1; background:var(--surface2); border:1px solid var(--border2); border-radius:11px; color:var(--text); padding:12px 14px; font-family:inherit; font-size:13.5px; resize:none; outline:none; max-height:160px; line-height:1.55; user-select:text; transition:.14s; }
+.chat-input-row textarea:focus { border-color:var(--accent); box-shadow:var(--glow-blue); }
+.send-btn { width:44px; height:44px; border-radius:11px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:#fff; cursor:pointer; font-size:18px; flex-shrink:0; box-shadow:var(--glow-blue); transition:.14s; }
+.send-btn:hover:not(:disabled) { filter:brightness(1.12); transform:translateY(-1px); }
+.send-btn:disabled { opacity:.4; cursor:wait; box-shadow:none; }
+.chat-hint { font-family:var(--mono); font-size:10px; color:var(--dim); margin-top:8px; letter-spacing:.03em; }
+.typing { display:inline-flex; gap:4px; padding:4px 0; }
+.typing span { width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); animation:typing 1.2s infinite; }
+.typing span:nth-child(2){animation-delay:.2s;} .typing span:nth-child(3){animation-delay:.4s;}
+@keyframes typing { 0%,60%,100%{transform:translateY(0);opacity:.4;} 30%{transform:translateY(-4px);opacity:1;} }
+
+/* ── DASHBOARD ── */
+#pane-dashboard { flex-direction:column; overflow-y:auto; padding:22px 24px; }
+.dash-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.dash-head h2 { font-size:19px; font-weight:800; letter-spacing:.01em; }
+.dash-head .src { font-family:var(--mono); font-size:10px; color:var(--dim); margin-left:auto; }
+.dash-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(232px,1fr)); gap:14px; margin-bottom:24px; }
+.tile { background:linear-gradient(165deg,rgba(17,30,53,.75),rgba(7,12,24,.6)); border:1px solid var(--border); border-radius:14px; padding:17px; box-shadow:var(--glow-soft); transition:.16s; }
+.tile:hover { border-color:var(--border2); }
+.tile .k { font-family:var(--mono); font-size:9.5px; letter-spacing:1.6px; text-transform:uppercase; color:var(--cyan); }
+.tile .v { font-size:31px; font-weight:800; margin-top:9px; font-family:var(--mono); letter-spacing:-.02em; }
+.tile .v small { font-size:13px; color:var(--muted); font-weight:500; }
+.tile .sub { font-size:12px; color:var(--muted); margin-top:5px; }
+.tile.ok { border-color:rgba(34,197,94,.4); box-shadow:0 0 0 1px rgba(34,197,94,.12),0 8px 24px rgba(0,0,0,.4); }
+.tile.warn { border-color:rgba(234,179,8,.4); } .tile.err { border-color:rgba(239,68,68,.42); }
+.sec-title { font-size:11px; font-weight:700; color:var(--dim); text-transform:uppercase; letter-spacing:1.4px; margin:6px 0 13px; }
+.agent-row { display:flex; align-items:center; gap:11px; padding:10px 13px; border:1px solid var(--border); border-radius:10px; margin-bottom:7px; background:rgba(17,30,53,.5); font-size:13px; }
+.agent-row .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.dot.up{background:var(--green);box-shadow:0 0 8px var(--green);} .dot.down{background:var(--red);} .dot.idle{background:var(--muted);}
+.agent-row .nm { font-weight:600; } .agent-row .grp { color:var(--muted); font-size:11px; }
+.agent-row .tag { margin-left:auto; font-family:var(--mono); font-size:10px; color:var(--muted); }
+.svc-pill { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:20px; border:1px solid var(--border); background:rgba(17,30,53,.5); font-size:12px; margin:0 7px 7px 0; }
+.svc-pill .dot { width:7px; height:7px; border-radius:50%; }
+
+/* ── FILES ── */
+#pane-files { flex-direction:column; padding:28px; overflow-y:auto; }
+.files-card { max-width:640px; margin:0 auto; width:100%; background:linear-gradient(165deg,rgba(17,30,53,.75),rgba(7,12,24,.6)); border:1px solid var(--border); border-radius:16px; padding:28px; box-shadow:var(--glow-soft); }
+.files-card h2 { font-size:18px; font-weight:800; margin-bottom:7px; }
+.files-card .desc { font-size:13px; color:var(--muted); margin-bottom:22px; line-height:1.55; }
+.nc-status { display:flex; align-items:center; gap:8px; font-size:12px; padding:10px 13px; border-radius:10px; margin-bottom:20px; font-family:var(--mono); }
+.nc-status.ok { background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.4); color:var(--green); }
+.nc-status.no { background:rgba(234,179,8,.1); border:1px solid rgba(234,179,8,.4); color:var(--yellow); }
+.drop { border:1.5px dashed var(--border2); border-radius:13px; padding:32px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
+.drop:hover { border-color:var(--accent); color:var(--text); background:rgba(59,130,246,.06); box-shadow:inset 0 0 30px rgba(59,130,246,.08); }
+.drop .big { font-size:32px; margin-bottom:9px; }
+.picked { display:flex; align-items:center; gap:11px; padding:13px 15px; background:var(--surface2); border:1px solid var(--border); border-radius:11px; margin:17px 0; font-size:13px; }
+.picked .nm { font-weight:600; flex:1; word-break:break-all; }
+.picked .sz { font-family:var(--mono); font-size:11px; color:var(--muted); }
+.upload-log { font-family:var(--mono); font-size:12px; margin-top:17px; padding:13px; border-radius:10px; background:var(--bg2); border:1px solid var(--border); min-height:20px; white-space:pre-wrap; word-break:break-word; }
+.cfg-path { font-family:var(--mono); font-size:11px; color:var(--dim); margin-top:15px; word-break:break-all; }
+
+/* ── WORKSPACE ── */
+#pane-workspace { flex-direction:column; padding:28px; overflow-y:auto; }
+.ws-head { max-width:980px; margin:0 auto 20px; width:100%; }
+.ws-head h2 { font-size:19px; font-weight:800; } .ws-head p { color:var(--muted); font-size:13px; margin-top:5px; }
+.ws-grid { max-width:980px; margin:0 auto; width:100%; display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:15px; }
+.ws-tile { background:linear-gradient(165deg,rgba(17,30,53,.78),rgba(7,12,24,.6)); border:1px solid var(--border); border-radius:14px; padding:19px; cursor:pointer; transition:.16s; box-shadow:var(--glow-soft); }
+.ws-tile:hover { transform:translateY(-3px); border-color:var(--border2); box-shadow:0 0 0 1px rgba(59,130,246,.3),0 16px 36px rgba(2,6,18,.7),0 0 26px rgba(59,130,246,.15); }
+.ws-tile .ic { font-size:27px; } .ws-tile .nm { font-weight:700; font-size:15px; margin-top:11px; }
+.ws-tile .url { font-family:var(--mono); font-size:10px; color:var(--dim); margin-top:6px; word-break:break-all; }
+.ws-tile .scope { display:inline-block; margin-top:9px; font-family:var(--mono); font-size:9px; padding:2px 8px; border-radius:6px; background:rgba(59,130,246,.1); color:#93c5fd; border:1px solid var(--border); text-transform:uppercase; letter-spacing:.06em; }
+
+/* ── Footer ── */
+#footer { height:var(--footer-h); background:rgba(4,8,19,.7); backdrop-filter:blur(6px); border-top:1px solid var(--border); display:flex; align-items:center; padding:0 13px; gap:10px; font-size:10px; color:var(--muted); flex-shrink:0; }
+.fp { background:rgba(17,30,53,.6); border:1px solid var(--border); padding:2px 9px; border-radius:5px; font-family:var(--mono); letter-spacing:.03em; }
+.fp.ok{border-color:rgba(34,197,94,.45);color:#4ade80;} .fp.warn{border-color:rgba(234,179,8,.45);color:var(--yellow);} .fp.err{border-color:rgba(239,68,68,.45);color:var(--red);}
+#footer-right { margin-left:auto; font-family:var(--mono); }
+
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-thumb { background:rgba(59,130,246,.25); border-radius:5px; }
+::-webkit-scrollbar-thumb:hover { background:rgba(59,130,246,.45); }
+::-webkit-scrollbar-track { background:transparent; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div id="header">
+  <div class="win-controls" id="win-controls" style="display:none">
+    <button class="wbtn close" onclick="atlas.send('win-close')"></button>
+    <button class="wbtn min"   onclick="atlas.send('win-minimize')"></button>
+    <button class="wbtn max"   onclick="atlas.send('win-maximize')"></button>
+  </div>
+  <div id="brand">A</div>
+  <span id="app-title">Atlas OS<small>unified operator shell</small></span>
+  <span id="header-spacer"></span>
+  <span id="cost-badge">€0 local-first</span>
+</div>
+
+<!-- Tab bar -->
+<div id="tabbar">
+  <div class="tab active" data-tab="chat"      onclick="activateTab('chat')"><span class="ic">💬</span>Chat</div>
+  <div class="tab"        data-tab="dashboard" onclick="activateTab('dashboard')"><span class="ic">📊</span>Dashboard</div>
+  <div class="tab"        data-tab="files"     onclick="activateTab('files')"><span class="ic">📁</span>Files</div>
+  <div class="tab"        data-tab="workspace" onclick="activateTab('workspace')"><span class="ic">🚀</span>Workspace</div>
+</div>
+
+<!-- Content -->
+<div id="content">
+
+  <!-- CHAT -->
+  <div class="pane active" id="pane-chat">
+    <div class="chat-toolbar">
+      <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">MODEL</span>
+      <select id="model-select" title="Model — local backends are free (€0)"></select>
+      <button class="tbtn" onclick="refreshModels()" title="Reload model list">&#8635;</button>
+      <span class="spacer"></span>
+      <button class="tbtn" id="push-ctx-btn" onclick="pushContext()" title="Save this conversation to atlas-01 context store">&#8593; Push to VPS</button>
+      <button class="tbtn" onclick="clearChat()" title="Clear conversation">Clear</button>
+    </div>
+    <div class="chat-msgs" id="chat-msgs"></div>
+    <div class="chat-input-wrap">
+      <div class="chat-input-row">
+        <textarea id="chat-input" rows="1" placeholder="Ask Atlas… (routed to local models first — €0)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendChat()">&#8593;</button>
+      </div>
+      <div class="chat-hint">Enter to send &middot; Shift+Enter for newline &middot; local model = &euro;0</div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="pane" id="pane-dashboard">
+    <div class="dash-head">
+      <h2>&#128202; Estate Dashboard</h2>
+      <button class="tbtn" onclick="loadDashboard()">&#8635; Refresh</button>
+      <span class="src" id="dash-src"></span>
+    </div>
+    <div class="dash-grid" id="dash-tiles"></div>
+    <div class="sec-title">Local services</div>
+    <div id="dash-services" style="margin-bottom:22px"></div>
+    <div class="sec-title">POS fleet</div>
+    <div id="dash-agents"></div>
+  </div>
+
+  <!-- FILES -->
+  <div class="pane" id="pane-files">
+    <div class="files-card">
+      <h2>&#128193; Nextcloud file sharing</h2>
+      <div class="desc">Upload a local file to your Nextcloud via WebDAV. Credentials are read from the local config file &mdash; never stored in the app.</div>
+      <div class="nc-status no" id="nc-status">checking config&hellip;</div>
+      <div class="drop" id="drop-zone" onclick="pickFile()">
+        <div class="big">&#128228;</div>
+        <div id="drop-text">Click to choose a file to upload</div>
+      </div>
+      <div id="picked-wrap"></div>
+      <div style="display:flex;gap:10px;margin-top:6px">
+        <button class="tbtn primary" id="upload-btn" onclick="uploadFile()" disabled>Upload to Nextcloud</button>
+      </div>
+      <div class="upload-log" id="upload-log">No upload yet.</div>
+      <div class="cfg-path" id="cfg-path"></div>
+    </div>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div class="pane" id="pane-workspace">
+    <div class="ws-head">
+      <h2>&#128640; Workspace launcher</h2>
+      <p>Open the real Atlas surfaces in your default browser.</p>
+    </div>
+    <div class="ws-grid" id="ws-grid"></div>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<div id="footer">
+  <span class="fp" id="fp-router">Router &hellip;</span>
+  <span class="fp" id="fp-ollama">Ollama &hellip;</span>
+  <span class="fp" id="fp-vps">VPS &hellip;</span>
+  <span class="fp" id="fp-odoo">Odoo &hellip;</span>
+  <span id="footer-right"></span>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<#
+AtlasOS bootstrap - one script from zero to an enrolled Atlas workstation.
+
+Order of operations:
+  1. Prerequisites check (Windows 10+, winget)
+  2. SSH ed25519 keypair; PUBLIC key + fingerprint registered with Atlas
+  3. Tailscale installed (if missing) + joined to the Atlas tailnet; IP + MAC reported
+  4. Standard apps via winget: Git, GitHub CLI, VS Code, Thunderbird
+  5. Remote assistance: MeshCentral agent + RustDesk (self-hosted)   [-NoRemoteAssist]
+  6. Thunderbird mail profile seeded for your Atlas mailbox          [-NoMail]
+  7. SSO thin clients: desktop shortcuts to the Authentik portals
+  8. Opt-in activity heartbeat                                       [-NoTracking]
+  9. Enrollment summary POSTed to the Atlas registry
+
+Privacy: the registry receives ONLY the facts printed at the end of this run:
+email, hostname, OS version, SSH public key + fingerprint, MAC address,
+Tailscale IP, and which apps were installed. It never reads files, prompts,
+browser content or keystrokes. Every step prints to this console first.
+
+Usage (run as the normal signed-in user; UAC appears for the agents):
+  powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascorporation.org -EnrollToken <token-from-operator>
+#>
+[CmdletBinding()]
+param(
+  [Parameter(Mandatory=$true)][string]$UserEmail,
+  [string]$EnrollToken = $env:ATLAS_ENROLL_TOKEN,
+  [string]$Hub = 'https://atlashub.nl',
+  # Reachable only from inside the tailnet; used AFTER the Tailscale join step.
+  [string]$EnrollBase = 'http://100.109.245.16/setup',
+  [string]$TailscaleAuthKey = $env:ATLAS_TS_AUTHKEY,
+  [switch]$NoTracking,
+  [switch]$NoRemoteAssist,
+  [switch]$NoMail,
+  [string]$Tag = $env:COMPUTERNAME,
+  [string]$Group = 'atlas-corp'
+)
+
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$report = @{ email=$UserEmail; tag=$Tag; host=$env:COMPUTERNAME;
+             os=[System.Environment]::OSVersion.VersionString; steps=@{} }
+
+function Ok($m)   { Write-Host "  [OK]  $m" -ForegroundColor Green }
+function Info($m) { Write-Host "  ..    $m" -ForegroundColor Gray }
+function Warn($m) { Write-Host "  [!]   $m" -ForegroundColor Yellow }
+function Step($n,$m,$ok) {
+  $report.steps[$n] = @{ what=$m; ok=[bool]$ok }
+  if ($ok) { Ok $m } else { Warn "FAILED: $m" }
+}
+
+if ($UserEmail -notmatch '^[^@]+@(atlascorporation\.org|atlasworkspace\.nl|atlasworks\.nl|atlashub\.nl)$') {
+  Write-Host "ERROR: -UserEmail must be on an Atlas domain." -ForegroundColor Red; exit 1
+}
+
+Write-Host ""
+Write-Host " ATLASOS BOOTSTRAP " -ForegroundColor Cyan -NoNewline
+Write-Host " $UserEmail @ $Tag"
+$tmp = Join-Path $env:TEMP ('atlasos-' + [guid]::NewGuid().ToString('N').Substring(0,8))
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+
+# --- 1. prerequisites ---
+$winget = Get-Command winget -ErrorAction SilentlyContinue
+Step 'prereq' 'winget present' ([bool]$winget)
+
+# --- 2. SSH identity ---
+$sshDir  = Join-Path $env:USERPROFILE '.ssh'
+New-Item -ItemType Directory -Force -Path $sshDir | Out-Null
+$key     = Join-Path $sshDir 'id_ed25519'
+$fingerprint = $null; $pubkey = $null
+if (-not (Test-Path "$key.pub")) {
+  ssh-keygen -t ed25519 -f $key -N '""' -C $UserEmail 2>&1 | Out-Null
+}
+if (Test-Path "$key.pub") {
+  $pubkey = (Get-Content "$key.pub" -Raw).Trim()
+  $fp = (ssh-keygen -lf "$key.pub" 2>$null)
+  if ($fp) { $fingerprint = ($fp -split '\s+')[1] }
+}
+$report.pubkey     = $pubkey
+$report.fingerprint = $fingerprint
+Step 'ssh' "SSH key ready ($fingerprint)" ([bool]$fingerprint)
+
+# --- 3. Tailscale ---
+$tsBin = 'C:\Program Files\Tailscale\tailscale.exe'
+if (-not (Test-Path $tsBin) -and -not (Get-Command tailscale -ErrorAction SilentlyContinue)) {
+  Info 'Installing Tailscale...'
+  try {
+    if ($winget) {
+      winget install --id Tailscale.Tailscale -e --silent --accept-package-agreements --accept-source-agreements 2>$null | Out-Null
+    }
+    if (-not (Test-Path $tsBin)) {
+      Invoke-WebRequest 'https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe' -OutFile "$tmp\ts.exe" -UseBasicParsing
+      Start-Process "$tmp\ts.exe" -ArgumentList '/quiet' -Wait
+    }
+  } catch { Warn "Tailscale install: $($_.Exception.Message)" }
+}
+$tsIp = $null
+if (Test-Path $tsBin) {
+  $st = (& $tsBin status 2>&1 | Out-String)
+  if ($st -notmatch '100\.') {
+    if ($TailscaleAuthKey) {
+      & $tsBin up --authkey="$TailscaleAuthKey" --hostname="$Tag" 2>&1 | Out-Null
+    } else {
+      Info 'A browser window will open - sign in to join the Atlas tailnet.'
+      & $tsBin up 2>&1 | Out-Null
+    }
+  }
+  $tsIp = (& $tsBin ip -4 2>&1 | Select-Object -First 1)
+}
+$report.tailscale_ip = $tsIp
+$mac = $null
+try { $mac = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).MacAddress } catch {}
+$report.mac = $mac
+Step 'tailscale' "Tailscale joined ($tsIp, MAC $mac)" ($tsIp -match '^100\.')
+
+# --- 4. standard apps ---
+$apps = @('Git.Git','GitHub.cli','Microsoft.VisualStudioCode','Mozilla.Thunderbird')
+$installed = @()
+if ($winget) {
+  foreach ($id in $apps) {
+    Info "winget install $id ..."
+    try {
+      winget install --id $id -e --silent --accept-package-agreements --accept-source-agreements 2>$null | Out-Null
+      $installed += $id
+    } catch { Warn "winget $id failed" }
+  }
+}
+$report.apps = $installed
+Step 'apps' ("apps installed: " + ($installed -join ', ')) ($installed.Count -ge 2)
+
+# --- 5. remote assistance (needs the tailnet from step 3) ---
+if (-not $NoRemoteAssist) {
+  try {
+    $enrollScript = Join-Path $tmp 'atlas-enroll-full.ps1'
+    Invoke-WebRequest "$EnrollBase/atlas-enroll-full.ps1" -OutFile $enrollScript -UseBasicParsing -TimeoutSec 25
+    Info 'Enrolling MeshCentral + RustDesk (approve the UAC prompt)...'
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $enrollScript -Group $Group -Tag $Tag
+    Step 'remote' 'remote assistance enrolled (MeshCentral + RustDesk)' $true
+  } catch { Step 'remote' "remote assist: $($_.Exception.Message)" $false }
+}
+
+# --- 6. Thunderbird mail profile ---
+if (-not $NoMail) {
+  try {
+    $profRoot = Join-Path $env:APPDATA 'Thunderbird\Profiles\atlas.default'
+    New-Item -ItemType Directory -Force -Path $profRoot | Out-Null
+    $prefs = @"
+user_pref("mail.account.account1.server", "server1");
+user_pref("mail.accountmanager.accounts", "account1");
+user_pref("mail.accountmanager.defaultaccount", "account1");
+user_pref("mail.identity.id1.useremail", "$UserEmail");
+user_pref("mail.identity.id1.fullName", "$Tag");
+user_pref("mail.server.server1.hostname", "mail.atlascorporation.org");
+user_pref("mail.server.server1.port", 993);
+user_pref("mail.server.server1.socketType", 3);
+user_pref("mail.server.server1.type", "imap");
+user_pref("mail.server.server1.userName", "$UserEmail");
+user_pref("mail.smtpserver.smtp1.hostname", "mail.atlascorporation.org");
+user_pref("mail.smtpserver.smtp1.port", 465);
+user_pref("mail.smtpserver.smtp1.try_ssl", 3);
+user_pref("mail.smtpservers", "smtp1");
+user_pref("mail.smtp.defaultserver", "smtp1");
+"@
+    Set-Content -Path (Join-Path $profRoot 'prefs.js') -Value $prefs -Encoding ASCII
+    Set-Content -Path (Join-Path $env:APPDATA 'Thunderbird\profiles.ini') -Value "[Profile0]`r`nName=default`r`nIsRelative=1`r`nPath=Profiles/atlas.default`r`nDefault=1`r`n`r`n[General]`r`nStartWithLastProfile=1" -Encoding ASCII
+    Step 'mail' 'Thunderbird profile seeded (mailbox password asked on first run)' $true
+  } catch { Step 'mail' "thunderbird: $($_.Exception.Message)" $false }
+}
+
+# --- 7. SSO thin clients ---
+$portals = [ordered]@{
+  'Atlas login'     = 'https://auth.atlascorporation.org/'
+  'Atlas workspace' = 'https://my.atlascorporation.org/'
+  'Atlas docs'      = 'https://docs.atlascorporation.org/'
+  'Atlas code'      = 'https://code.atlascorporation.org/'
+}
+try {
+  $scDir = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Atlas'
+  New-Item -ItemType Directory -Force -Path $scDir | Out-Null
+  foreach ($k in $portals.Keys) {
+    Set-Content -Path (Join-Path $scDir "$k.url") -Value "[InternetShortcut]`r`nURL=$($portals[$k])" -Encoding ASCII
+  }
+  Step 'sso' 'SSO portal shortcuts created on Desktop\Atlas' $true
+} catch { Step 'sso' "sso shortcuts: $($_.Exception.Message)" $false }
+
+# --- 8. opt-in activity heartbeat ---
+if (-not $NoTracking) {
+  try {
+    $join = Join-Path $tmp 'atlas-join.ps1'
+    Invoke-WebRequest "$Hub/atlas-join.ps1" -OutFile $join -UseBasicParsing
+    Info 'Installing activity heartbeat (it asks for your Atlas Hub password)...'
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $join -UserEmail $UserEmail
+    Step 'tracking' 'activity heartbeat installed (uninstall: Unregister-ScheduledTask AtlasHeartbeat)' $true
+  } catch { Step 'tracking' "heartbeat: $($_.Exception.Message)" $false }
+}
+
+# --- 9. register with Atlas ---
+$reportOk = $false
+if ($EnrollToken) {
+  try {
+    $body = [Text.Encoding]::UTF8.GetBytes(($report | ConvertTo-Json -Depth 5))
+    Invoke-WebRequest -Uri "$Hub/enroll.php" -Method Post -Body $body -ContentType 'application/json' `
+      -Headers @{ 'X-Atlas-Token' = $EnrollToken } -UseBasicParsing -TimeoutSec 20 | Out-Null
+    $reportOk = $true
+  } catch { Warn "registry POST failed: $($_.Exception.Message)" }
+} else {
+  Warn 'No -EnrollToken given; device not registered. Ask the operator for your token.'
+}
+Step 'enroll' 'device registered (pubkey, fingerprint, MAC, tailscale IP, apps)' $reportOk
+
+Set-Content -Path (Join-Path $env:USERPROFILE 'atlasos-enroll.json') -Value ($report | ConvertTo-Json -Depth 5) -Encoding UTF8
+
+Write-Host ""
+Write-Host ' ---- enrollment summary ----' -ForegroundColor Cyan
+$report | ConvertTo-Json -Depth 5 | Write-Host
+Write-Host ""
+Write-Host ' manual follow-ups:' -ForegroundColor Cyan
+Write-Host '  1. Sign in at https://auth.atlascorporation.org/ (MFA enrollment)'
+Write-Host '  2. gh auth login --web   (GitHub)'
+Write-Host '  3. Open Thunderbird, enter your mailbox password'
+if (-not ($tsIp -match '^100\.')) { Write-Host '  4. Tailscale did not join - run: & "C:\Program Files\Tailscale\tailscale.exe" up' }

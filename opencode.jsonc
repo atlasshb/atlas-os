@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Atlas OS project — uses OpenCode Go (big-pickle) by default
+  "model": "opencode/big-pickle",
+
+  "instructions": [
+    "You are building Atlas OS — a unified Electron shell for Atlas Corporation (solo founder, Tilburg NL).",
+    "Project: C:/Users/Gebruiker/atlas-electron/",
+    "Key files: main.js (Electron main), renderer/index.html (UI), renderer/nav.json (14 surfaces / 4 groups), lib/resolver.js (hybrid local→VPS), lib/service-checker.js (12-service health).",
+    "VPS: atlas-01 at 100.93.16.81. Use atlas MCP tool for live system state.",
+    "Model routing: opencode/deepseek-v4-flash-free for simple tasks, opencode/big-pickle for complex."
+  ],
+
+  "mcp": {
+    "atlas": {
+      "type": "local",
+      "command": [
+        "C:\\Users\\Gebruiker\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "C:\\Users\\Gebruiker\\.config\\atlas\\atlas_mcp_server.py"
+      ],
+      "enabled": true
+    }
+  }
+}

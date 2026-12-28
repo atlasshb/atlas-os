@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Atlas OS</title>
+<style>
+/* ── DESIGN TOKENS ────────────────────────────────────────────── */
+:root {
+  --bg:       #0b1020;
+  --bg2:      #020408;
+  --panel:    rgba(13,21,40,.88);
+  --panel2:   rgba(17,27,52,.76);
+  --glass:    rgba(10,18,38,.78);
+  --border:   rgba(74,159,226,.18);
+  --border2:  rgba(74,159,226,.38);
+  --gold:     #e0a234;
+  --blue:     #4a9fe2;
+  --green:    #4ec98a;
+  --purple:   #9b8cf0;
+  --red:      #e2655f;
+  --dp:       #141d33;
+  --text:     #d4e3f5;
+  --muted:    #6b84a8;
+  --dim:      #39516e;
+  --mono:     'JetBrains Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+  --sans:     -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, sans-serif;
+  --r:        12px;
+  --topbar-h: 44px;
+  --dock-h:   64px;
+  --z-desktop:  1;
+  --z-windows:  10;
+  --z-topbar:   50;
+  --z-dock:     50;
+  --z-overlay:  100;
+  --z-boot:     200;
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family: var(--sans);
+  color: var(--text);
+  background: #020408;
+  user-select: none;
+}
+
+/* ── STARFIELD CANVAS ─────────────────────────────────────────── */
+#stars-canvas {
+  position: fixed; inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ── NEBULA LAYERS ────────────────────────────────────────────── */
+#nebula {
+  position: fixed; inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 20%, rgba(74,159,226,.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 85% 75%, rgba(155,140,240,.06) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 35% at 60% 10%, rgba(78,201,138,.04) 0%, transparent 50%),
+    radial-gradient(ellipse 90% 70% at 50% 50%, rgba(2,4,8,0) 30%, rgba(2,4,8,.6) 100%);
+  animation: nebula-drift 40s ease-in-out infinite alternate;
+}
+@keyframes nebula-drift {
+  0%   { opacity: .8; transform: scale(1) rotate(0deg); }
+  50%  { opacity: 1; }
+  100% { opacity: .8; transform: scale(1.04) rotate(1deg); }
+}
+
+/* ── DESKTOP ──────────────────────────────────────────────────── */
+#desktop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-desktop);
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* subtle grid overlay */
+#desktop::after {
+  content: '';
+  position: fixed; inset: 0;
+  z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(74,159,226,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74,159,226,.018) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 40%, black, transparent 95%);
+}
+
+/* ── TOPBAR ───────────────────────────────────────────────────── */
+#topbar {
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: rgba(5, 10, 22, .92);
+  border-bottom: 1px solid rgba(74,159,226,.14);
+  backdrop-filter: blur(24px) saturate(200%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  z-index: var(--z-topbar);
+  position: relative;
+  box-shadow:
+    0 1px 0 rgba(74,159,226,.08),
+    0 4px 32px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.03);
+}
+/* shimmer on topbar */
+#topbar::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(74,159,226,.05) 40%,
+    rgba(155,140,240,.04) 60%,
+    transparent 100%);
+  animation: topbar-shimmer 8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes topbar-shimmer {
+  0%, 100% { opacity: 0; transform: translateX(-100%); }
+  40%       { opacity: 1; transform: translateX(0%); }
+  80%       { opacity: 0; transform: translateX(100%); }
+}
+/* horizon glow line */
+#topbar::after {
+  content: '';
+  position: absolute; bottom: -1px; left: 10%; right: 10%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(74,159,226,.35), rgba(155,140,240,.25), transparent);
+  pointer-events: none;
+}
+
+.logo-wrap {
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none; cursor: pointer;
+  transition: .2s;
+}
+.logo-wrap svg {
+  width: 22px; height: 22px;
+  filter: drop-shadow(0 0 6px rgba(74,159,226,.55));
+  transition: filter .35s;
+}
+.logo-wrap:hover svg {
+  filter:
+    drop-shadow(0 0 10px rgba(224,162,52,.9))
+    drop-shadow(0 0 20px rgba(74,159,226,.6))
+    drop-shadow(0 0 3px rgba(255,255,255,.4));
+}
+.logo-text {
+  font-weight: 800; font-size: 13px; letter-spacing: .14em;
+  color: #fff; text-transform: uppercase;
+  text-shadow: 0 0 20px rgba(74,159,226,.4);
+  transition: text-shadow .3s;
+}
+.logo-wrap:hover .logo-text {
+  text-shadow: 0 0 20px rgba(224,162,52,.6), 0 0 40px rgba(74,159,226,.3);
+}
+.top-sep { width: 1px; height: 20px; background: rgba(74,159,226,.15); }
+#top-greeting { font-size: 12px; color: var(--text); }
+#top-greeting b { color: var(--gold); text-shadow: 0 0 12px rgba(224,162,52,.4); }
+.top-flex { flex: 1; }
+#top-date { font-size: 11px; color: var(--muted); }
+#top-clock {
+  font-family: var(--mono); font-size: 14px;
+  color: var(--blue); letter-spacing: .06em;
+  text-shadow: 0 0 12px rgba(74,159,226,.5);
+}
+.top-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 10px; font-weight: 700; font-family: var(--mono);
+  border: 1px solid; white-space: nowrap; cursor: pointer;
+  transition: .15s; text-decoration: none;
+  backdrop-filter: blur(8px);
+}
+.top-pill.ok   { background:rgba(78,201,138,.10); border-color:rgba(78,201,138,.35); color:var(--green); }
+.top-pill.warn { background:rgba(224,162,52,.10);  border-color:rgba(224,162,52,.35);  color:var(--gold); }
+.top-pill.bad  { background:rgba(226,101,95,.10);  border-color:rgba(226,101,95,.35);  color:var(--red); }
+.top-pill.blue { background:rgba(74,159,226,.10);  border-color:rgba(74,159,226,.35);  color:var(--blue); }
+.top-pill.kbd  { background:rgba(255,255,255,.04); border-color:var(--border); color:var(--muted); }
+.top-pill.kbd:hover { border-color:var(--blue); color:var(--text); }
+.dot { width:7px; height:7px; border-radius:50%; display:inline-block; flex-shrink:0; }
+.dot.ok   { background:var(--green); box-shadow:0 0 8px var(--green); }
+.dot.warn { background:var(--gold); box-shadow:0 0 6px rgba(224,162,52,.6); }
+.dot.bad  { background:var(--red);  box-shadow:0 0 8px var(--red); }
+.dot.dim  { background:var(--dim); }
+
+/* ── WINDOW LAYER ─────────────────────────────────────────────── */
+#win-layer {
+  position: absolute;
+  top: var(--topbar-h); left: 0; right: 0;
+  bottom: var(--dock-h);
+  z-index: var(--z-windows);
+  pointer-events: none;
+}
+.win-layer-full { pointer-events: all; }
+
+/* ── APP GRID ─────────────────────────────────────────────────── */
+#app-grid-area {
+  flex: 1;
+  padding: calc(var(--topbar-h) + 18px) 20px calc(var(--dock-h) + 14px);
+  overflow: hidden;
+  position: relative;
+  z-index: var(--z-desktop);
+}
+#app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 76px);
+  gap: 14px 10px;
+  justify-content: center;
+}
+.app-icon {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 5px; cursor: pointer; padding: 8px 4px;
+  border-radius: var(--r); border: 1px solid transparent;
+  transition: background .2s, border-color .2s, transform .15s;
+  position: relative;
+}
+.app-icon:hover {
+  background: rgba(74,159,226,.07);
+  border-color: rgba(74,159,226,.16);
+}
+.app-icon:active { transform: scale(.91); }
+.app-icon .ic-wrap {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  font-size: 24px;
+  border: 1px solid rgba(255,255,255,.07);
+  position: relative;
+  transition: box-shadow .28s, transform .22s, border-color .2s;
+}
+.app-icon:hover .ic-wrap {
+  transform: translateY(-4px) scale(1.06);
+  border-color: rgba(255,255,255,.12);
+}
+.app-icon .lbl {
+  font-size: 10px; text-align: center; line-height: 1.2;
+  color: var(--text); text-shadow: 0 1px 6px rgba(0,0,0,.8);
+  max-width: 68px; word-break: break-word;
+}
+
+/* ── WINDOW CHROME ────────────────────────────────────────────── */
+.win {
+  position: absolute;
+  min-width: 320px; min-height: 200px;
+  border-radius: 16px;
+  border: 1px solid rgba(74,159,226,.28);
+  background: rgba(8,14,30,.82);
+  backdrop-filter: blur(32px) saturate(180%) brightness(1.05);
+  -webkit-backdrop-filter: blur(32px) saturate(180%) brightness(1.05);
+  box-shadow:
+    0 0 0 1px rgba(74,159,226,.08),
+    0 28px 90px rgba(0,0,0,.7),
+    0 0 80px rgba(74,159,226,.05),
+    inset 0 1px 0 rgba(255,255,255,.05);
+  display: flex; flex-direction: column;
+  pointer-events: all;
+  transition: box-shadow .25s, border-color .2s;
+  overflow: hidden;
+}
+.win:focus-within, .win.focused {
+  border-color: rgba(74,159,226,.52);
+  box-shadow:
+    0 0 0 1px rgba(74,159,226,.22),
+    0 36px 110px rgba(0,0,0,.75),
+    0 0 100px rgba(74,159,226,.10),
+    inset 0 1px 0 rgba(255,255,255,.07);
+}
+.win-titlebar {
+  height: 36px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  background: rgba(6,11,24,.65);
+  border-bottom: 1px solid rgba(74,159,226,.12);
+  cursor: move;
+  border-radius: 16px 16px 0 0;
+  backdrop-filter: blur(8px);
+}
+.win-btns { display: flex; gap: 6px; }
+.wb {
+  width: 11px; height: 11px; border-radius: 50%; border: none;
+  cursor: pointer; flex-shrink: 0;
+  transition: transform .15s, filter .15s;
+}
+.wb.close  { background: #ff5f57; box-shadow: 0 0 6px rgba(255,95,87,.5); }
+.wb.min    { background: #febc2e; box-shadow: 0 0 6px rgba(254,188,46,.4); }
+.wb.max    { background: #28c840; box-shadow: 0 0 6px rgba(40,200,64,.4); }
+.wb:hover  { filter: brightness(1.25); transform: scale(1.15); }
+.win-title {
+  flex: 1; font-size: 12px; font-weight: 600;
+  color: var(--text); text-align: center; pointer-events: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.win-body {
+  flex: 1; overflow: hidden; position: relative;
+  border-radius: 0 0 16px 16px;
+}
+.win-body iframe {
+  width: 100%; height: 100%; border: none; display: block;
+  background: var(--bg2);
+}
+.win-body .native-panel {
+  width: 100%; height: 100%;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(74,159,226,.2) transparent;
+}
+.win-resize {
+  position: absolute; right: 0; bottom: 0;
+  width: 20px; height: 20px; cursor: se-resize;
+  z-index: 2;
+}
+.win-resize::after {
+  content: '';
+  position: absolute; right: 5px; bottom: 5px;
+  width: 8px; height: 8px;
+  border-right: 2px solid rgba(74,159,226,.4);
+  border-bottom: 2px solid rgba(74,159,226,.4);
+  border-radius: 0 0 3px 0;
+}
+
+/* ── DOCK ─────────────────────────────────────────────────────── */
+#dock {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: var(--dock-h);
+  z-index: var(--z-dock);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 16px;
+  background: rgba(5,10,22,.90);
+  border-top: 1px solid rgba(74,159,226,.12);
+  backdrop-filter: blur(24px) saturate(200%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  gap: 6px;
+  box-shadow:
+    0 -1px 0 rgba(74,159,226,.07),
+    0 -12px 48px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.03);
+}
+/* dock aurora top line */
+#dock::before {
+  content: '';
+  position: absolute; top: -1px; left: 15%; right: 15%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(74,159,226,.3), rgba(155,140,240,.2), transparent);
+  pointer-events: none;
+}
+.dock-item {
+  width: 46px; height: 46px;
+  border-radius: 13px;
+  display: grid; place-items: center;
+  font-size: 22px;
+  cursor: pointer;
+  position: relative;
+  transition: background .18s, border-color .18s, transform .18s, box-shadow .18s;
+  border: 1px solid transparent;
+}
+.dock-item:hover {
+  background: rgba(74,159,226,.10);
+  border-color: rgba(74,159,226,.25);
+  transform: translateY(-8px) scale(1.2);
+  box-shadow: 0 8px 24px rgba(0,0,0,.4), 0 0 20px rgba(74,159,226,.12);
+  z-index: 2;
+}
+.dock-item.active::after {
+  content: '';
+  position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 8px var(--blue), 0 0 16px rgba(74,159,226,.4);
+}
+.dock-sep { width: 1px; height: 32px; background: rgba(74,159,226,.14); margin: 0 4px; flex-shrink: 0; }
+.dock-tooltip {
+  position: absolute; bottom: calc(100% + 12px); left: 50%;
+  transform: translateX(-50%);
+  background: rgba(6,11,24,.97); border: 1px solid var(--border2);
+  color: var(--text); font-size: 10px; font-weight: 600;
+  padding: 4px 10px; border-radius: 8px;
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .15s;
+  box-shadow: 0 6px 20px rgba(0,0,0,.5);
+  backdrop-filter: blur(8px);
+}
+.dock-item:hover .dock-tooltip { opacity: 1; }
+
+/* ── BOOT SCREEN ──────────────────────────────────────────────── */
+#boot-screen {
+  position: fixed; inset: 0;
+  z-index: var(--z-boot);
+  background: #020408;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 24px;
+  transition: opacity .6s ease;
+  overflow: hidden;
+}
+#boot-screen.fade-out { opacity: 0; pointer-events: none; }
+
+/* Boot starfield handled by canvas — just the overlays here */
+.boot-bg-gradient {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(74,159,226,.10) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(155,140,240,.07) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 35% at 80% 70%, rgba(78,201,138,.05) 0%, transparent 50%);
+  animation: boot-bg-pulse 5s ease-in-out infinite alternate;
+}
+@keyframes boot-bg-pulse {
+  0%   { opacity: .7; }
+  100% { opacity: 1; }
+}
+
+/* Orbital rings */
+.boot-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  animation: ring-spin linear infinite;
+  pointer-events: none;
+}
+.boot-ring-1 {
+  width: 280px; height: 280px;
+  border-color: rgba(74,159,226,.10);
+  animation-duration: 20s;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+.boot-ring-2 {
+  width: 420px; height: 420px;
+  border-color: rgba(155,140,240,.07);
+  animation-duration: 35s;
+  animation-direction: reverse;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+.boot-ring-3 {
+  width: 580px; height: 580px;
+  border-color: rgba(74,159,226,.04);
+  animation-duration: 55s;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+@keyframes ring-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Orbital dots */
+.boot-ring-1::before,
+.boot-ring-2::before {
+  content: '';
+  position: absolute;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  top: -2.5px; left: 50%;
+  transform: translateX(-50%);
+}
+.boot-ring-1::before {
+  background: rgba(74,159,226,.7);
+  box-shadow: 0 0 10px rgba(74,159,226,.8);
+}
+.boot-ring-2::before {
+  background: rgba(155,140,240,.7);
+  box-shadow: 0 0 10px rgba(155,140,240,.8);
+}
+
+.boot-logo {
+  display: flex; flex-direction: column; align-items: center; gap: 18px;
+  position: relative; z-index: 1;
+}
+.boot-logo svg {
+  width: 88px; height: 88px;
+  filter:
+    drop-shadow(0 0 20px rgba(74,159,226,.8))
+    drop-shadow(0 0 50px rgba(74,159,226,.3));
+  animation: boot-logo-pulse 3s ease-in-out infinite;
+}
+@keyframes boot-logo-pulse {
+  0%, 100% { filter: drop-shadow(0 0 20px rgba(74,159,226,.8)) drop-shadow(0 0 50px rgba(74,159,226,.3)); }
+  50%       { filter: drop-shadow(0 0 30px rgba(74,159,226,1)) drop-shadow(0 0 70px rgba(74,159,226,.5)) drop-shadow(0 0 10px rgba(255,255,255,.2)); }
+}
+.boot-title {
+  font-size: 34px; font-weight: 900; letter-spacing: .22em;
+  color: #fff; text-transform: uppercase;
+  text-shadow: 0 0 40px rgba(74,159,226,.5), 0 0 80px rgba(74,159,226,.2);
+}
+.boot-sub {
+  font-size: 12px; letter-spacing: .14em; color: var(--muted);
+  font-family: var(--mono);
+}
+.boot-progress-wrap {
+  width: 260px; height: 2px;
+  background: rgba(74,159,226,.10); border-radius: 4px; overflow: hidden;
+  position: relative; z-index: 1;
+}
+.boot-progress-bar {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--blue), var(--purple), var(--blue));
+  background-size: 200% 100%;
+  box-shadow: 0 0 14px rgba(74,159,226,.7);
+  transition: width .45s cubic-bezier(.4,0,.2,1);
+  animation: bar-shimmer 2s linear infinite;
+}
+@keyframes bar-shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+#boot-status {
+  font-family: var(--mono); font-size: 10px; color: var(--dim);
+  position: relative; z-index: 1; letter-spacing: .06em;
+}
+
+/* ── COMMAND PALETTE ──────────────────────────────────────────── */
+#cmdk {
+  position: fixed; inset: 0;
+  background: rgba(2,4,8,.75);
+  backdrop-filter: blur(8px) saturate(120%);
+  z-index: var(--z-overlay);
+  display: none; align-items: flex-start; justify-content: center;
+  padding-top: 12vh;
+}
+#cmdk.open { display: flex; }
+.cmdk-box {
+  width: 580px; max-width: 94vw;
+  background: rgba(8,14,30,.97);
+  border: 1px solid rgba(74,159,226,.35);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 40px 120px rgba(0,0,0,.8),
+    0 0 0 1px rgba(74,159,226,.12),
+    inset 0 1px 0 rgba(255,255,255,.05);
+  backdrop-filter: blur(20px);
+}
+.cmdk-input {
+  width: 100%; padding: 16px 18px;
+  background: transparent; border: none; outline: none;
+  color: var(--text); font-size: 16px; font-family: var(--sans);
+  border-bottom: 1px solid rgba(74,159,226,.14);
+}
+.cmdk-input::placeholder { color: var(--dim); }
+.cmdk-list { max-height: 48vh; overflow-y: auto; padding: 6px; }
+.cmdk-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 10px; cursor: pointer;
+  transition: background .1s;
+}
+.cmdk-item.sel { background: rgba(74,159,226,.14); }
+.cmdk-item:hover { background: rgba(74,159,226,.09); }
+.cmdk-ic { font-size: 16px; width: 24px; text-align: center; }
+.cmdk-title { font-size: 13.5px; color: var(--text); }
+.cmdk-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.cmdk-foot {
+  padding: 8px 14px; border-top: 1px solid rgba(74,159,226,.10);
+  font-size: 10px; color: var(--dim); font-family: var(--mono);
+  display: flex; gap: 16px;
+}
+
+/* ── NOTIFICATION TOAST ───────────────────────────────────────── */
+#toast-wrap {
+  position: fixed; top: calc(var(--topbar-h) + 12px); right: 16px;
+  z-index: calc(var(--z-overlay) - 1);
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: rgba(8,14,30,.96); border: 1px solid var(--border2);
+  border-radius: 12px; padding: 10px 16px; font-size: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.6);
+  animation: toast-in .3s ease, toast-out .3s ease .7s forwards;
+  max-width: 280px;
+  backdrop-filter: blur(12px);
+}
+@keyframes toast-in  { from { opacity:0; transform:translateX(20px); } }
+@keyframes toast-out { to   { opacity:0; transform:translateX(20px); } }
+
+/* ── NATIVE PANEL STYLES ──────────────────────────────────────── */
+.np { padding: 16px; height: 100%; overflow-y: auto; font-size: 13px; color: var(--text); }
+.np h3 { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; margin: 0 0 10px; }
+.np .kpi-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+.np .kpi-row:last-child { border-bottom: none; }
+.np .kv { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.np .kv.ok   { color: var(--green); }
+.np .kv.warn { color: var(--gold); }
+.np .kv.bad  { color: var(--red); }
+.np .kl { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.np .svc-item { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,.04); }
+.np .svc-item:last-child { border-bottom:none; }
+.np .svc-name { flex:1; font-family:var(--mono); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.np .svc-link { font-size:10px; color:var(--blue); text-decoration:none; }
+.np .svc-link:hover { color:var(--text); }
+.np-empty { color: var(--dim); font-size: 12px; padding: 20px 0; text-align: center; font-style: italic; }
+.bar-wrap { background:rgba(255,255,255,.06); border-radius:3px; height:4px; overflow:hidden; margin-top:8px; }
+.bar-fill { height:100%; border-radius:3px; transition: width .6s; }
+.tag-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.tag { font-size:10px; padding:2px 8px; border-radius:20px; background:rgba(74,159,226,.08); border:1px solid rgba(74,159,226,.22); color:var(--blue); font-family:var(--mono); text-decoration:none; transition:.15s; }
+.tag:hover { background:rgba(74,159,226,.18); border-color:rgba(74,159,226,.45); }
+.inbox-item { padding:8px 0; border-bottom:1px solid rgba(255,255,255,.04); }
+.inbox-item:last-child { border-bottom:none; }
+.inbox-from { font-size:11px; font-weight:700; color:var(--text); }
+.inbox-subj { font-size:12px; color:var(--muted); margin-top:2px; }
+.inbox-time { font-size:10px; color:var(--dim); margin-top:1px; font-family:var(--mono); }
+.brief-line { font-size:12px; padding:3px 0; line-height:1.6; color:var(--muted); }
+.brief-line::before { content:'· '; color:var(--blue); }
+
+/* ── SCROLLBARS ───────────────────────────────────────────────── */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-thumb { background:rgba(74,159,226,.2); border-radius:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+
+/* ── UTILITIES ────────────────────────────────────────────────── */
+a { color: inherit; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- STARFIELD CANVAS -->
+<canvas id="stars-canvas"></canvas>
+
+<!-- NEBULA OVERLAY -->
+<div id="nebula"></div>
+
+<!-- BOOT SCREEN -->
+<div id="boot-screen">
+  <div class="boot-bg-gradient"></div>
+  <div class="boot-ring boot-ring-1"></div>
+  <div class="boot-ring boot-ring-2"></div>
+  <div class="boot-ring boot-ring-3"></div>
+  <div class="boot-logo">
+    <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M30 4 L52 17 V43 L30 56 L8 43 V17 Z" stroke="#4a9fe2" stroke-width="1.4" opacity=".45"/>
+      <path d="M30 10 L50 21 V39 L30 50 L10 39 V21 Z" stroke="rgba(74,159,226,.2)" stroke-width=".8"/>
+      <path d="M30 14 L44 46 H37 L30 30 L23 46 H16 Z" fill="#4a9fe2"/>
+      <circle cx="30" cy="30" r="26" stroke="rgba(74,159,226,.10)" stroke-width="1"/>
+      <circle cx="30" cy="14" r="2.5" fill="rgba(74,159,226,.6)"/>
+      <circle cx="44" cy="46" r="1.5" fill="rgba(155,140,240,.5)"/>
+      <circle cx="16" cy="46" r="1.5" fill="rgba(78,201,138,.5)"/>
+    </svg>
+    <div class="boot-title">ATLAS OS</div>
+    <div class="boot-sub">unified operator shell · atlas corporation</div>
+  </div>
+  <div class="boot-progress-wrap">
+    <div class="boot-progress-bar" id="boot-bar" style="width:0%"></div>
+  </div>
+  <div id="boot-status">initialising…</div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-wrap"></div>
+
+<!-- DESKTOP -->
+<div id="desktop">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="logo-wrap" onclick="openCmd()">
+      <svg viewBox="0 0 40 40" fill="none">
+        <path d="M20 3 L34 11 V29 L20 37 L6 29 V11 Z" stroke="#4a9fe2" stroke-width="1.5" opacity=".5"/>
+        <path d="M20 11 L29 30 H23.6 L20 22 L16.4 30 H11 Z" fill="#4a9fe2"/>
+      </svg>
+      <span class="logo-text">Atlas OS</span>
+    </div>
+    <div class="top-sep"></div>
+    <div id="top-greeting">Welkom</div>
+    <div class="top-flex"></div>
+    <div id="top-date"></div>
+    <div class="top-sep"></div>
+    <div id="top-clock"></div>
+    <div class="top-sep"></div>
+    <div id="sso-pill" class="top-pill blue"><span class="dot dim" id="sso-dot"></span><span id="sso-label">SSO —</span></div>
+    <div id="svc-pill" class="top-pill blue">services —</div>
+    <div class="top-pill kbd" onclick="openCmd()">⌘K</div>
+  </div>
+
+  <!-- APP GRID -->
+  <div id="app-grid-area">
+    <div id="app-grid"></div>
+  </div>
+
+  <!-- WINDOW LAYER -->
+  <div id="win-layer"></div>
+
+  <!-- DOCK -->
+  <div id="dock"></div>
+</div>
+
+<!-- COMMAND PALETTE -->
+<div id="cmdk" onclick="if(event.target.id==='cmdk')closeCmd()">
+  <div class="cmdk-box">
+    <input class="cmdk-input" id="cmdk-input" placeholder="Launch app, run action…"
+      oninput="filterCmd()" onkeydown="cmdKey(event)">
+    <div class="cmdk-list" id="cmdk-list"></div>
+    <div class="cmdk-foot">
+      <span>↑↓ navigate</span><span>↵ open</span><span>esc close</span>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════
+   STARFIELD — animated canvas with twinkling stars
+═══════════════════════════════════════════════════════════════ */
+(function initStars() {
+  var canvas = document.getElementById('stars-canvas');
+  var ctx = canvas.getContext('2d');
+  var stars = [];
+  var W, H;
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function makeStars(n) {
+    stars = [];
+    for (var i = 0; i < n; i++) {
+      var size = Math.random();
+      stars.push({
+        x:    Math.random() * W,
+        y:    Math.random() * H,
+        r:    size < 0.5 ? Math.random() * 0.7 + 0.2 : Math.random() * 1.5 + 0.4,
+        a:    Math.random(),
+        da:   (Math.random() * 0.005 + 0.001) * (Math.random() < 0.5 ? 1 : -1),
+        // occasional blue/purple tint for variety
+        hue:  Math.random() < 0.12 ? 200 + Math.random() * 80 :
+              Math.random() < 0.06 ? 280 + Math.random() * 40 : 220,
+        sat:  60 + Math.random() * 30,
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      s.a += s.da;
+      if (s.a > 1) { s.a = 1; s.da = -Math.abs(s.da); }
+      if (s.a < 0) { s.a = 0; s.da =  Math.abs(s.da); }
+      // Brighter stars get a soft glow
+      if (s.r > 1) {
+        var grd = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 3);
+        grd.addColorStop(0, 'hsla(' + s.hue + ',' + s.sat + '%,92%,' + (s.a * 0.9).toFixed(2) + ')');
+        grd.addColorStop(1, 'hsla(' + s.hue + ',' + s.sat + '%,90%,0)');
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 3, 0, Math.PI * 2);
+        ctx.fillStyle = grd;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'hsla(' + s.hue + ',' + s.sat + '%,94%,' + s.a.toFixed(2) + ')';
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  makeStars(260);
+  draw();
+  window.addEventListener('resize', function() { resize(); makeStars(260); });
+})();
+
+
+/* ═══════════════════════════════════════════════════════════════
+   APP CATALOG
+═══════════════════════════════════════════════════════════════ */
+
+var COLORS = {
+  blue:   ['#0d1f3c','#4a9fe2'],
+  green:  ['#0c2018','#4ec98a'],
+  gold:   ['#241900','#e0a234'],
+  purple: ['#1a1340','#9b8cf0'],
+  red:    ['#2a0e0e','#e2655f'],
+  teal:   ['#0c1f28','#38bdf8'],
+  indigo: ['#10144a','#6366f1'],
+  rose:   ['#280e1e','#f472b6'],
+};
+
+/* NATIVE PANELS  — open inside a window with api fetch */
+/* LINK APPS     — open in an iframe window */
+var APPS = [
+  /* Cockpit native panels */
+  {id:'today',     cat:'cockpit',  label:'Today',        emoji:'🌅', color:'gold',   kind:'native', desc:'Daily brief, priorities, signals'},
+  {id:'money',     cat:'cockpit',  label:'Money',         emoji:'💰', color:'green',  kind:'native', desc:'Bank sync, MRR, CFO'},
+  {id:'inbox',     cat:'cockpit',  label:'Inbox',         emoji:'✉️',  color:'blue',   kind:'native', desc:'IMAP mail feed'},
+  {id:'pipeline',  cat:'cockpit',  label:'Pipeline',      emoji:'📊', color:'purple', kind:'native', desc:'Odoo CRM leads'},
+  {id:'fleet',     cat:'cockpit',  label:'Fleet',         emoji:'🖥️', color:'teal',   kind:'native', desc:'MeshCentral devices'},
+  {id:'control',   cat:'cockpit',  label:'Control',       emoji:'⚙️',  color:'indigo', kind:'native', desc:'Autonomy settings'},
+
+  /* Identity */
+  {id:'auth',      cat:'identity', label:'Auth',          emoji:'🔐', color:'purple', kind:'link', url:'https://auth.atlascorporation.nl',                    desc:'Authentik SSO'},
+  {id:'vault',     cat:'identity', label:'Vault',         emoji:'🗝️', color:'gold',   kind:'link', url:'https://vault.atlascorporation.nl',                   desc:'Vaultwarden secrets'},
+
+  /* AI */
+  {id:'chat',      cat:'ai',       label:'Atlas Chat',    emoji:'🤖', color:'blue',   kind:'link', url:'https://chat.atlascorporation.nl',                    desc:'Open-webui LLM'},
+  {id:'llm',       cat:'ai',       label:'AI Gateway',    emoji:'⚡', color:'gold',   kind:'link', url:'https://llm.atlascorporation.nl',                     desc:'LiteLLM proxy'},
+  {id:'mindmap',   cat:'ai',       label:'Mindmap',       emoji:'🧠', color:'purple', kind:'link', url:'https://mindmap.atlascorporation.nl',                 desc:'Mindmap tool'},
+  {id:'leer',      cat:'ai',       label:'Leeragent',     emoji:'📚', color:'green',  kind:'link', url:'https://leeragent.atlascorporation.nl',               desc:'AI learning agent'},
+
+  /* Work */
+  {id:'odoo',      cat:'work',     label:'Odoo ERP',      emoji:'🏢', color:'indigo', kind:'link', url:'https://odoo.atlascorporation.nl',                    desc:'ERP / CRM / invoices'},
+  {id:'cfo',       cat:'work',     label:'CFO',           emoji:'📈', color:'green',  kind:'link', url:'https://cfo.atlascorporation.nl',                     desc:'Firefly III finance'},
+  {id:'bank',      cat:'work',     label:'Banking',       emoji:'🏦', color:'teal',   kind:'link', url:'https://fidi.atlascorporation.nl',                    desc:'Enable Banking'},
+  {id:'paperless', cat:'work',     label:'Paperless',     emoji:'📄', color:'blue',   kind:'link', url:'https://paperless.atlascorporation.nl',               desc:'Document DMS'},
+  {id:'office',    cat:'work',     label:'OnlyOffice',    emoji:'📝', color:'gold',   kind:'link', url:'https://office.atlascorporation.nl',                  desc:'Online office suite'},
+  {id:'cal',       cat:'work',     label:'Calendar',      emoji:'📅', color:'purple', kind:'link', url:'https://cloud.atlascorporation.nl/apps/calendar',     desc:'Nextcloud Calendar'},
+
+  /* Files & Comms */
+  {id:'files',     cat:'comms',    label:'Nextcloud',     emoji:'☁️',  color:'blue',   kind:'link', url:'https://cloud.atlascorporation.nl',                  desc:'Files & sync'},
+  {id:'mailadmin', cat:'comms',    label:'Mail Admin',    emoji:'📮', color:'teal',   kind:'link', url:'https://stalwart.atlascorporation.nl',                desc:'Stalwart mail server'},
+  {id:'relay',     cat:'comms',    label:'Relay',         emoji:'🔄', color:'indigo', kind:'link', url:'https://relay.atlascorporation.nl',                   desc:'Webhook relay'},
+
+  /* Ops */
+  {id:'git',       cat:'ops',      label:'Forgejo',       emoji:'🐙', color:'green',  kind:'link', url:'https://git.atlascorporation.nl',                     desc:'Self-hosted git'},
+  {id:'n8n',       cat:'ops',      label:'n8n',           emoji:'🔗', color:'gold',   kind:'link', url:'https://n8n.atlascorporation.nl',                     desc:'Workflow automation'},
+  {id:'uptime',    cat:'ops',      label:'Uptime',        emoji:'💚', color:'green',  kind:'link', url:'https://uptime.atlascorporation.nl',                  desc:'Uptime Kuma monitoring'},
+  {id:'mesh',      cat:'ops',      label:'MeshCentral',   emoji:'🕸️', color:'blue',   kind:'link', url:'https://mesh.atlascorporation.nl',                    desc:'Fleet remote management'},
+  {id:'map',       cat:'ops',      label:'Command',       emoji:'🗺️', color:'purple', kind:'link', url:'https://command.atlascorporation.nl',                 desc:'Atlas command dashboard'},
+  {id:'arch',      cat:'ops',      label:'Architecture',  emoji:'🏗️', color:'teal',   kind:'link', url:'/os/sitemap.html',                                   desc:'Architecture map'},
+  {id:'desktop',   cat:'ops',      label:'Webtop',        emoji:'🖥️', color:'indigo', kind:'link', url:'http://atlas-01.tailab40ed.ts.net:8497',              desc:'Real Linux desktop (tailnet)'},
+
+  /* Sites */
+  {id:'s_works',   cat:'sites',    label:'AtlasWorks',    emoji:'🛒', color:'blue',   kind:'link', url:'https://atlasworks.nl',                               desc:'WooCommerce shop'},
+  {id:'s_corp',    cat:'sites',    label:'AtlasCorp',     emoji:'🏛️', color:'gold',   kind:'link', url:'https://atlascorporation.nl',                         desc:'Corporate site'},
+  {id:'s_agency',  cat:'sites',    label:'AtlasAgency',   emoji:'🎯', color:'purple', kind:'link', url:'https://atlasagency.nl',                              desc:'Agency site'},
+  {id:'s_academy', cat:'sites',    label:'AtlasAcademy',  emoji:'🎓', color:'green',  kind:'link', url:'https://atlasacademy.nl',                             desc:'Academy site'},
+  {id:'s_pos',     cat:'sites',    label:'AtlasPOS',      emoji:'🖥️', color:'teal',   kind:'link', url:'https://atlaspos.nl',                                 desc:'POS product site'},
+  {id:'s_hub',     cat:'sites',    label:'AtlasHub',      emoji:'🔌', color:'indigo', kind:'link', url:'https://atlashub.nl',                                 desc:'Hub site'},
+  {id:'s_bicos',   cat:'sites',    label:'Bicos',         emoji:'✂️',  color:'rose',   kind:'link', url:'https://bicosagency.nl',                              desc:'Bicos Agency site'},
+  {id:'s_bec',     cat:'sites',    label:'BudgetEC',      emoji:'💡', color:'gold',   kind:'link', url:'https://budgetenergiecoach.nl',                       desc:'Budget Energie Coach'},
+  {id:'s_hki',     cat:'sites',    label:'HKIntercare',   emoji:'🏥', color:'blue',   kind:'link', url:'https://hkintercare.nl',                              desc:'HK Intercare site'},
+  {id:'s_jea',     cat:'sites',    label:'JouwEnergie',   emoji:'⚡', color:'green',  kind:'link', url:'https://jouwenergieadvies.nl',                        desc:'Jouw Energie Advies'},
+  {id:'s_rm',      cat:'sites',    label:'Reclamemans',   emoji:'📣', color:'red',    kind:'link', url:'https://reclamemans.nl',                              desc:'Reclamemans site'},
+];
+
+/* Dock — pinned items (first 10 high-frequency apps) */
+var DOCK_IDS = ['today','money','inbox','pipeline','odoo','chat','fleet','git','n8n','uptime'];
+
+/* ═══════════════════════════════════════════════════════════════
+   CLOCK
+═══════════════════════════════════════════════════════════════ */
+var DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function pad(x){ return String(x).padStart(2,'0'); }
+function tick(){
+  var n = new Date();
+  document.getElementById('top-clock').textContent =
+    pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds());
+  document.getElementById('top-date').textContent =
+    DAYS[n.getDay()] + ', ' + n.getDate() + ' ' + MONTHS[n.getMonth()];
+  var h = n.getHours();
+  var g = h < 6 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('top-greeting').innerHTML = g + ', <b>Chaib</b>';
+}
+tick();
+setInterval(tick, 1000);
+
+/* ═══════════════════════════════════════════════════════════════
+   SSO WHOAMI
+═══════════════════════════════════════════════════════════════ */
+function fetchSSO(){
+  fetch('https://auth.atlascorporation.nl/outpost.goauthentik.io/auth/nginx', {
+    credentials: 'include', signal: AbortSignal.timeout(5000)
+  }).then(function(r){
+    var dot  = document.getElementById('sso-dot');
+    var lbl  = document.getElementById('sso-label');
+    var pill = document.getElementById('sso-pill');
+    if (r.ok || r.status === 200) {
+      var user = r.headers.get('x-authentik-username') || 'chaib';
+      dot.className  = 'dot ok';
+      lbl.textContent = 'SSO: ' + user;
+      pill.className = 'top-pill ok';
+    } else {
+      dot.className  = 'dot warn';
+      lbl.textContent = 'SSO: guest';
+      pill.className = 'top-pill warn';
+    }
+  }).catch(function(){
+    document.getElementById('sso-dot').className   = 'dot dim';
+    document.getElementById('sso-label').textContent = 'SSO: offline';
+    document.getElementById('sso-pill').className  = 'top-pill kbd';
+  });
+}
+fetchSSO();
+setInterval(fetchSSO, 120000);
+
+/* ═══════════════════════════════════════════════════════════════
+   WINDOW MANAGER
+═══════════════════════════════════════════════════════════════ */
+var windows  = {};
+var winZ     = 100;
+var winCount = 0;
+
+function getApp(id){ return APPS.find(function(a){ return a.id === id; }); }
+
+function openApp(id){
+  if (windows[id]) { focusWin(id); return; }
+
+  var app = getApp(id);
+  if (!app) return;
+
+  var wid   = id;
+  var layer = document.getElementById('win-layer');
+
+  var off  = (winCount % 8) * 28;
+  var left = Math.max(20, Math.min(window.innerWidth  - 700, 120 + off));
+  var top  = Math.max(10, Math.min(window.innerHeight - 520, 60  + off));
+  var w = 780, h = 520;
+
+  if (app.kind === 'native') { w = 540; h = 460; }
+
+  var win = document.createElement('div');
+  win.className  = 'win';
+  win.id         = 'win-' + wid;
+  win.style.cssText = 'left:'+left+'px;top:'+top+'px;width:'+w+'px;height:'+h+'px;z-index:'+(++winZ);
+
+  var clr = COLORS[app.color] || COLORS.blue;
+
+  win.innerHTML =
+    '<div class="win-titlebar" id="tb-'+wid+'">'
+    + '<div class="win-btns">'
+    + '<button class="wb close" onclick="closeWin(\''+wid+'\')"></button>'
+    + '<button class="wb min"   onclick="minWin(\''+wid+'\')"></button>'
+    + '<button class="wb max"   onclick="maxWin(\''+wid+'\')"></button>'
+    + '</div>'
+    + '<div class="win-title">'+app.emoji+' '+app.label+'</div>'
+    + '</div>'
+    + '<div class="win-body" id="wb-'+wid+'">'
+    + buildWinBody(app, clr)
+    + '</div>'
+    + '<div class="win-resize" id="wr-'+wid+'"></div>';
+
+  layer.appendChild(win);
+  layer.classList.add('win-layer-full');
+  windows[id] = { el: win, min: false, maxed: false, left:left, top:top, w:w, h:h };
+  winCount++;
+
+  var di = document.getElementById('dock-'+id);
+  if (di) di.classList.add('active');
+
+  makeDraggable(win, document.getElementById('tb-'+wid));
+  makeResizable(win, document.getElementById('wr-'+wid));
+
+  win.addEventListener('mousedown', function(){ focusWin(id); });
+  focusWin(id);
+
+  if (app.kind === 'native') { loadNativePanel(id); }
+}
+
+function buildWinBody(app, clr){
+  if (app.kind === 'native') {
+    return '<div class="native-panel np" id="np-'+app.id+'">'
+      + '<div class="np-empty">Loading '+app.label+'…</div>'
+      + '</div>';
+  }
+  return '<iframe src="'+app.url
+    + '" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"'
+    + ' loading="lazy" title="'+app.label+'"></iframe>';
+}
+
+function focusWin(id){
+  Object.keys(windows).forEach(function(wid){
+    var w = windows[wid];
+    if (w && w.el) w.el.classList.remove('focused');
+  });
+  if (windows[id] && windows[id].el) {
+    windows[id].el.style.zIndex = ++winZ;
+    windows[id].el.classList.add('focused');
+  }
+}
+
+function closeWin(id){
+  var win = windows[id];
+  if (!win) return;
+  win.el.remove();
+  delete windows[id];
+  var di = document.getElementById('dock-'+id);
+  if (di) di.classList.remove('active');
+  if (!Object.keys(windows).length) {
+    document.getElementById('win-layer').classList.remove('win-layer-full');
+  }
+}
+
+function minWin(id){
+  var win = windows[id];
+  if (!win) return;
+  if (!win.min) {
+    win.el.style.display = 'none';
+    win.min = true;
+  } else {
+    win.el.style.display = '';
+    win.min = false;
+    focusWin(id);
+  }
+}
+
+function maxWin(id){
+  var win = windows[id];
+  if (!win) return;
+  var el = win.el;
+  var th = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'));
+  var dh = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--dock-h'));
+  if (!win.maxed) {
+    win._prev = { left:el.style.left, top:el.style.top, width:el.style.width, height:el.style.height };
+    el.style.left   = '0px';
+    el.style.top    = '0px';
+    el.style.width  = window.innerWidth + 'px';
+    el.style.height = (window.innerHeight - th - dh) + 'px';
+    win.maxed = true;
+  } else {
+    var p = win._prev;
+    el.style.left   = p.left;
+    el.style.top    = p.top;
+    el.style.width  = p.width;
+    el.style.height = p.height;
+    win.maxed = false;
+  }
+  focusWin(id);
+}
+
+/* ── DRAGGING ── */
+function makeDraggable(win, handle){
+  var ox, oy, dragging = false;
+  handle.addEventListener('mousedown', function(e){
+    if (e.button !== 0) return;
+    dragging = true;
+    ox = e.clientX - win.offsetLeft;
+    oy = e.clientY - win.offsetTop;
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', function(e){
+    if (!dragging) return;
+    var nx = e.clientX - ox;
+    var ny = e.clientY - oy;
+    var dockH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--dock-h'));
+    nx = Math.max(0, Math.min(window.innerWidth  - win.offsetWidth, nx));
+    ny = Math.max(0, Math.min(window.innerHeight - dockH - 36, ny));
+    win.style.left = nx + 'px';
+    win.style.top  = ny + 'px';
+  });
+  document.addEventListener('mouseup', function(){ dragging = false; });
+}
+
+/* ── RESIZING ── */
+function makeResizable(win, handle){
+  var ox, oy, ow, oh, resizing = false;
+  handle.addEventListener('mousedown', function(e){
+    if (e.button !== 0) return;
+    resizing = true;
+    ox = e.clientX; oy = e.clientY;
+    ow = win.offsetWidth; oh = win.offsetHeight;
+    e.preventDefault(); e.stopPropagation();
+  });
+  document.addEventListener('mousemove', function(e){
+    if (!resizing) return;
+    var nw = Math.max(320, ow + (e.clientX - ox));
+    var nh = Math.max(200, oh + (e.clientY - oy));
+    win.style.width  = nw + 'px';
+    win.style.height = nh + 'px';
+  });
+  document.addEventListener('mouseup', function(){ resizing = false; });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NATIVE PANELS — data fetch
+═══════════════════════════════════════════════════════════════ */
+function fetchJson(url, cb){
+  var ctrl = new AbortController();
+  var tid  = setTimeout(function(){ ctrl.abort(); }, 6000);
+  fetch(url, { signal: ctrl.signal, cache: 'no-store' })
+    .then(function(r){ clearTimeout(tid); return r.ok ? r.json() : null; })
+    .then(cb).catch(function(){ clearTimeout(tid); cb(null); });
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt(n){ return Math.round(n).toLocaleString('nl-NL'); }
+
+function loadNativePanel(id){
+  switch(id){
+    case 'today':    loadToday();    break;
+    case 'money':    loadMoney();    break;
+    case 'inbox':    loadInbox();    break;
+    case 'pipeline': loadPipeline(); break;
+    case 'fleet':    loadFleet();    break;
+    case 'control':  loadControl();  break;
+  }
+}
+
+/* TODAY */
+function loadToday(){
+  var el = document.getElementById('np-today');
+  if (!el) return;
+  fetchJson('/feeds/today.json', function(d){
+    if (!d) { el.innerHTML = '<div class="np-empty">Today feed unavailable</div>'; return; }
+    var evts = (d.signals && d.signals.calendar && d.signals.calendar.events_today) || [];
+    var out = '<h3>Today · ' + new Date().toDateString() + '</h3>';
+    if (d.score !== undefined) {
+      var sc    = d.score || 0;
+      var scCls = sc >= 70 ? 'ok' : sc >= 40 ? 'warn' : 'bad';
+      out += '<div class="kpi-row"><span class="kl">Attention score</span><span class="kv ' + scCls + '">' + sc + '/100</span></div>';
+      out += '<div class="bar-wrap"><div class="bar-fill" style="width:' + sc + '%;background:' + (sc >= 70 ? 'var(--green)' : sc >= 40 ? 'var(--gold)' : 'var(--red)') + '"></div></div>';
+    }
+    if (evts.length) {
+      out += '<h3 style="margin-top:14px">Calendar (' + evts.length + ')</h3>';
+      evts.slice(0, 8).forEach(function(e){
+        out += '<div class="svc-item"><span class="dot ok"></span><span class="svc-name">' + esc(e.name) + '</span><span style="font-size:10px;color:var(--muted);font-family:var(--mono)">' + (e.start_time || '') + '</span></div>';
+      });
+    }
+    var prios = d.top_priorities || [];
+    if (prios.length) {
+      out += '<h3 style="margin-top:14px">Priorities (' + prios.length + ')</h3>';
+      prios.slice(0, 6).forEach(function(p){
+        out += '<div class="svc-item"><span class="dot warn"></span><span class="svc-name">' + esc(p.label || p.kind) + '</span></div>';
+      });
+    }
+    var rat = d.rationale || [];
+    if (rat.length) {
+      out += '<h3 style="margin-top:14px">Situation</h3>';
+      rat.slice(0, 5).forEach(function(r){ out += '<div class="brief-line">' + esc(r) + '</div>'; });
+    }
+    el.innerHTML = out || '<div class="np-empty">No data today.</div>';
+  });
+}
+
+/* MONEY */
+function loadMoney(){
+  var el = document.getElementById('np-money');
+  if (!el) return;
+  fetchJson('/feeds/odoo.json', function(d){
+    if (!d) { el.innerHTML = '<div class="np-empty">Finance feed unavailable</div>'; return; }
+    var mrr     = d.month_revenue_untaxed_eur || 0;
+    var open    = d.open_residual_eur || 0;
+    var overdue = d.overdue_count || 0;
+    var tasks   = d.tasks_open || 0;
+    var out =
+      '<h3>Finance</h3>'
+      + '<div class="kpi-row"><span class="kl">MRR</span><span class="kv ok">€' + fmt(mrr) + '</span></div>'
+      + '<div class="kpi-row"><span class="kl">Open receivables</span><span class="kv warn">€' + fmt(open) + '</span></div>'
+      + '<div class="kpi-row"><span class="kl">Overdue invoices</span><span class="kv ' + (overdue > 0 ? 'bad' : 'ok') + '">' + overdue + '</span></div>'
+      + '<div class="kpi-row"><span class="kl">Open tasks (Odoo)</span><span class="kv">' + tasks + '</span></div>'
+      + '<div class="tag-row">'
+      + '<a class="tag" href="https://cfo.atlascorporation.nl" target="_blank">Firefly</a>'
+      + '<a class="tag" href="https://fidi.atlascorporation.nl" target="_blank">Enable Banking</a>'
+      + '<a class="tag" href="https://odoo.atlascorporation.nl/odoo/accounting" target="_blank">Odoo Boekhouding</a>'
+      + '</div>';
+    el.innerHTML = out;
+  });
+}
+
+/* INBOX */
+function loadInbox(){
+  var el = document.getElementById('np-inbox');
+  if (!el) return;
+  fetchJson('/feeds/inbox.json', function(d){
+    if (!d || !d.messages) {
+      el.innerHTML = '<div class="np-empty">Inbox feed unavailable — <a href="https://stalwart.atlascorporation.nl" target="_blank" style="color:var(--blue)">Open Stalwart</a></div>';
+      return;
+    }
+    var msgs = d.messages.slice(0, 12);
+    var out  = '<h3>Inbox (' + d.total_unread + ' unread)</h3>';
+    msgs.forEach(function(m){
+      out += '<div class="inbox-item">'
+        + '<div class="inbox-from">' + esc(m.from || 'Unknown') + '</div>'
+        + '<div class="inbox-subj">' + esc(m.subject || '(no subject)') + '</div>'
+        + '<div class="inbox-time">' + esc(m.date || '') + '</div>'
+        + '</div>';
+    });
+    el.innerHTML = out;
+  });
+}
+
+/* PIPELINE */
+function loadPipeline(){
+  var el = document.getElementById('np-pipeline');
+  if (!el) return;
+  fetchJson('/feeds/odoo.json', function(d){
+    if (!d) {
+      el.innerHTML = '<div class="np-empty">CRM feed unavailable — <a href="https://odoo.atlascorporation.nl/odoo/crm" target="_blank" style="color:var(--blue)">Open Odoo CRM</a></div>';
+      return;
+    }
+    var out   = '<h3>CRM Pipeline</h3>';
+    var leads = d.leads || d.pipeline || [];
+    if (leads.length) {
+      leads.slice(0, 10).forEach(function(l){
+        var s = l.stage || l.stage_id || 'Lead';
+        var n = l.name  || l.partner_name || 'Lead';
+        out += '<div class="svc-item"><span class="dot ok"></span><span class="svc-name">' + esc(n) + '</span><span style="font-size:10px;color:var(--muted);font-family:var(--mono)">' + esc(s) + '</span></div>';
+      });
+    } else {
+      out += '<div class="kpi-row"><span class="kl">Opportunities</span><span class="kv ok">' + (d.opportunities_count || '—') + '</span></div>';
+      out += '<div class="kpi-row"><span class="kl">Month revenue</span><span class="kv ok">€' + fmt(d.month_revenue_untaxed_eur || 0) + '</span></div>';
+    }
+    out += '<div class="tag-row"><a class="tag" href="https://odoo.atlascorporation.nl/odoo/crm" target="_blank">Open CRM</a></div>';
+    el.innerHTML = out;
+  });
+}
+
+/* FLEET */
+function loadFleet(){
+  var el = document.getElementById('np-fleet');
+  if (!el) return;
+  fetchJson('/feeds/fleet.json', function(d){
+    if (!d) {
+      el.innerHTML = '<div class="np-empty">Fleet feed unavailable — <a href="https://mesh.atlascorporation.nl" target="_blank" style="color:var(--blue)">Open MeshCentral</a></div>';
+      return;
+    }
+    var devs = d.devices || d.fleet || [];
+    var out  = '<h3>Fleet (' + devs.length + ' devices)</h3>';
+    devs.slice(0, 12).forEach(function(dev){
+      var online = dev.online || dev.connected;
+      out += '<div class="svc-item"><span class="dot ' + (online ? 'ok' : 'bad') + '"></span>'
+        + '<span class="svc-name">' + esc(dev.name || dev.hostname || dev.id || 'Device') + '</span>'
+        + '<span style="font-size:10px;color:var(--muted);font-family:var(--mono)">' + (online ? 'online' : 'offline') + '</span>'
+        + '</div>';
+    });
+    out += '<div class="tag-row"><a class="tag" href="https://mesh.atlascorporation.nl" target="_blank">MeshCentral</a></div>';
+    el.innerHTML = out;
+  });
+}
+
+/* CONTROL */
+function loadControl(){
+  var el = document.getElementById('np-control');
+  if (!el) return;
+  fetchJson('/state/services.json', function(d){
+    var out = '<h3>System Services</h3>';
+    if (d && d.services) {
+      var up = 0, down = 0;
+      d.services.forEach(function(s){ s.state === 'active' ? up++ : down++; });
+      out += '<div class="kpi-row"><span class="kl">Active</span><span class="kv ok">' + up + '</span></div>';
+      out += '<div class="kpi-row"><span class="kl">Failed/stopped</span><span class="kv ' + (down > 0 ? 'bad' : 'ok') + '">' + down + '</span></div>';
+      var failed = d.services.filter(function(s){ return s.state !== 'active'; }).slice(0, 6);
+      if (failed.length) {
+        out += '<h3 style="margin-top:12px">Failed</h3>';
+        failed.forEach(function(s){
+          out += '<div class="svc-item"><span class="dot bad"></span><span class="svc-name">' + esc((s.name || '').replace('.service', '').replace('atlas-', '')) + '</span></div>';
+        });
+      }
+    } else {
+      out += '<div class="np-empty">Services feed unavailable</div>';
+    }
+    out += '<h3 style="margin-top:14px">Quick Links</h3>';
+    [
+      ['Uptime Kuma',    'https://uptime.atlascorporation.nl'],
+      ['n8n Automations','https://n8n.atlascorporation.nl'],
+      ['LiteLLM UI',     'https://llm.atlascorporation.nl'],
+      ['Langfuse Traces','http://178.105.85.200:3900'],
+    ].forEach(function(pair){
+      out += '<div class="svc-item"><span class="dot ok"></span><a class="svc-name svc-link" href="' + pair[1] + '" target="_blank">' + esc(pair[0]) + '</a></div>';
+    });
+    el.innerHTML = out;
+  });
+}
+
+/* Update services pill */
+function loadServicesPill(){
+  fetchJson('/state/services.json', function(d){
+    var pill = document.getElementById('svc-pill');
+    if (!d || !d.services) { pill.textContent = 'services —'; return; }
+    var up = 0, down = 0;
+    d.services.forEach(function(s){ s.state === 'active' ? up++ : down++; });
+    pill.textContent = up + '/' + (up + down) + ' svc';
+    pill.className = 'top-pill ' + (down === 0 ? 'ok' : down < 5 ? 'warn' : 'bad');
+  });
+}
+loadServicesPill();
+setInterval(loadServicesPill, 60000);
+
+/* ═══════════════════════════════════════════════════════════════
+   RENDER APP GRID
+═══════════════════════════════════════════════════════════════ */
+function buildGrid(){
+  var grid = document.getElementById('app-grid');
+  var cats = ['cockpit','identity','ai','work','comms','ops','sites'];
+  grid.innerHTML = '';
+  cats.forEach(function(cat){
+    var apps = APPS.filter(function(a){ return a.cat === cat; });
+    if (!apps.length) return;
+    apps.forEach(function(app){
+      var clr = COLORS[app.color] || COLORS.blue;
+      var ic  = document.createElement('div');
+      ic.className = 'app-icon';
+      ic.setAttribute('data-id', app.id);
+      ic.title = app.label + ' — ' + app.desc;
+      ic.innerHTML =
+        '<div class="ic-wrap" style="background:' + clr[0] + ';box-shadow:0 0 0 1px rgba(255,255,255,.06);">'
+        + '<span style="filter:drop-shadow(0 0 4px ' + clr[1] + '70)">' + app.emoji + '</span>'
+        + '</div>'
+        + '<span class="lbl">' + app.label + '</span>';
+      // Color-matched glow on hover
+      ic.addEventListener('mouseenter', function(){
+        ic.querySelector('.ic-wrap').style.boxShadow =
+          '0 0 22px ' + clr[1] + '90, 0 0 8px ' + clr[1] + '50, 0 0 0 1px ' + clr[1] + '40';
+      });
+      ic.addEventListener('mouseleave', function(){
+        ic.querySelector('.ic-wrap').style.boxShadow = '0 0 0 1px rgba(255,255,255,.06)';
+      });
+      ic.addEventListener('click', function(){ openApp(app.id); });
+      grid.appendChild(ic);
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BUILD DOCK
+═══════════════════════════════════════════════════════════════ */
+function buildDock(){
+  var dock = document.getElementById('dock');
+  dock.innerHTML = '';
+  DOCK_IDS.forEach(function(id, i){
+    var app = getApp(id);
+    if (!app) return;
+    var clr = COLORS[app.color] || COLORS.blue;
+    var di  = document.createElement('div');
+    di.className = 'dock-item';
+    di.id        = 'dock-' + id;
+    di.innerHTML =
+      '<span style="filter:drop-shadow(0 0 4px ' + clr[1] + '70)">' + app.emoji + '</span>'
+      + '<span class="dock-tooltip">' + app.label + '</span>';
+    di.addEventListener('click', function(){ openApp(id); });
+    if (i === 4) {
+      var sep = document.createElement('div');
+      sep.className = 'dock-sep';
+      dock.appendChild(sep);
+    }
+    dock.appendChild(di);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COMMAND PALETTE
+═══════════════════════════════════════════════════════════════ */
+var CMDS = [];
+function buildCmds(){
+  CMDS = APPS.map(function(a){
+    return { ico: a.emoji, t: a.label, s: a.desc, run: function(){ openApp(a.id); } };
+  });
+  CMDS.push({ ico:'⌚', t:'Timer Focus',  s:'25-min pomodoro',  run: function(){ toast('Pomodoro: open the portal for focus timer'); }});
+  CMDS.push({ ico:'🔄', t:'Reload page',  s:'refresh Atlas OS', run: function(){ location.reload(); }});
+}
+
+var cmdSel = 0, cmdView = [];
+function openCmd(){
+  document.getElementById('cmdk').classList.add('open');
+  var inp = document.getElementById('cmdk-input');
+  inp.value = ''; cmdSel = 0; cmdView = CMDS;
+  renderCmd();
+  setTimeout(function(){ inp.focus(); }, 30);
+}
+function closeCmd(){ document.getElementById('cmdk').classList.remove('open'); }
+function filterCmd(){
+  var q = document.getElementById('cmdk-input').value.toLowerCase().trim();
+  cmdView = q ? CMDS.filter(function(c){ return (c.t + ' ' + c.s).toLowerCase().indexOf(q) > -1; }) : CMDS;
+  cmdSel  = 0; renderCmd();
+}
+function renderCmd(){
+  var el = document.getElementById('cmdk-list');
+  if (!cmdView.length) {
+    el.innerHTML = '<div class="cmdk-item"><div class="cmdk-sub" style="color:var(--dim)">No results</div></div>';
+    return;
+  }
+  el.innerHTML = cmdView.slice(0, 20).map(function(c, i){
+    return '<div class="cmdk-item' + (i === cmdSel ? ' sel' : '') + '" onclick="runCmd(' + i + ')" '
+      + 'onmousemove="if(cmdSel!==' + i + '){cmdSel=' + i + ';renderCmd();}">'
+      + '<div class="cmdk-ic">' + c.ico + '</div>'
+      + '<div><div class="cmdk-title">' + esc(c.t) + '</div><div class="cmdk-sub">' + esc(c.s) + '</div></div>'
+      + '</div>';
+  }).join('');
+  var sel = el.children[cmdSel];
+  if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function runCmd(i){ var c = cmdView[i]; if (c){ closeCmd(); c.run(); } }
+function cmdKey(e){
+  if      (e.key === 'ArrowDown'){ e.preventDefault(); cmdSel = Math.min(cmdSel + 1, Math.min(19, cmdView.length - 1)); renderCmd(); }
+  else if (e.key === 'ArrowUp')  { e.preventDefault(); cmdSel = Math.max(cmdSel - 1, 0); renderCmd(); }
+  else if (e.key === 'Enter')    { e.preventDefault(); runCmd(cmdSel); }
+  else if (e.key === 'Escape')   { closeCmd(); }
+}
+document.addEventListener('keydown', function(e){
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); openCmd(); }
+  else if (e.key === 'Escape'){ closeCmd(); }
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════════ */
+function toast(msg){
+  var wrap = document.getElementById('toast-wrap');
+  var t    = document.createElement('div');
+  t.className   = 'toast';
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(function(){ t.remove(); }, 1100);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BOOT SEQUENCE
+═══════════════════════════════════════════════════════════════ */
+var BOOT_STEPS = [
+  [10,  'Initialising starfield…'],
+  [22,  'Loading app catalog…'],
+  [40,  'Mounting window manager…'],
+  [58,  'Authenticating SSO…'],
+  [74,  'Building dock…'],
+  [88,  'Fetching service state…'],
+  [100, 'Atlas OS ready'],
+];
+function boot(){
+  var bar    = document.getElementById('boot-bar');
+  var status = document.getElementById('boot-status');
+  var screen = document.getElementById('boot-screen');
+  var idx    = 0;
+
+  function step(){
+    if (idx >= BOOT_STEPS.length) { return; }
+    var pair = BOOT_STEPS[idx++];
+    bar.style.width    = pair[0] + '%';
+    status.textContent = pair[1];
+    if (pair[0] < 100) {
+      setTimeout(step, 260 + Math.random() * 200);
+    } else {
+      setTimeout(function(){
+        screen.classList.add('fade-out');
+        setTimeout(function(){ screen.style.display = 'none'; }, 640);
+      }, 340);
+    }
+  }
+
+  // Build UI in parallel with boot animation
+  buildGrid();
+  buildDock();
+  buildCmds();
+  step();
+}
+boot();
+
+/* Auto-refresh native panels every 90 seconds */
+setInterval(function(){
+  Object.keys(windows).forEach(function(id){
+    var app = getApp(id);
+    if (app && app.kind === 'native') loadNativePanel(id);
+  });
+}, 90000);
+</script>
+</body>
+</html>

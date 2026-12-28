@@ -1,0 +1,4 @@
+# local artifacts
+*.json
+!docs/**/*.json
+atlasos-enroll.json
