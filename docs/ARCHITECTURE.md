@@ -15,7 +15,7 @@ flowchart LR
     SSH -- "pubkey + fingerprint" --> REG[enroll.php registry]
     TS -- "IP + MAC" --> TAIL[tailnet]
     RA -. "after join, tailnet-only" .-> ASSETS[internal asset host]
-    TB --> MAIL[mail.atlasworkspace.nl]
+    TB --> MAIL[mail.atlascorporation.org]
     SSO --> AUTH[Authentik portals]
     ST --> HUB[Atlas Hub - aggregate counts]
     UP --> REPO[this repo]

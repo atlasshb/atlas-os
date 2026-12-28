@@ -32,6 +32,7 @@ param(
   [switch]$NoStats,
   [switch]$NoRemoteAssist,
   [switch]$NoMail,
+  [string]$MailboxAddress = $UserEmail,
   [string]$Tag = $env:COMPUTERNAME,
   [string]$Group = 'atlas-corp',
   # Workload profile: base = Atlas essentials + AI workline; dev/media add tooling
@@ -176,27 +177,47 @@ if (-not $NoRemoteAssist) {
 # --- 6. Thunderbird mail profile ---
 if (-not $NoMail) {
   try {
-    $profRoot = Join-Path $env:APPDATA 'Thunderbird\Profiles\atlas.default'
-    New-Item -ItemType Directory -Force -Path $profRoot | Out-Null
+    if ($MailboxAddress -notmatch '^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$') {
+      throw 'Check the mailbox address.'
+    }
+    $root = Join-Path $env:APPDATA 'Thunderbird'
+    $ini = Join-Path $root 'profiles.ini'
+    $profRoot = Join-Path $root 'Profiles\atlas.default'
+    if ((Test-Path -LiteralPath $root) -and (Get-ChildItem -LiteralPath $root -Force | Select-Object -First 1)) {
+      throw 'Existing Thunderbird data preserved. Add the account manually.'
+    }
+    New-Item -ItemType Directory -Path $profRoot -ErrorAction Stop | Out-Null
     $prefs = @"
 user_pref("mail.account.account1.server", "server1");
+user_pref("mail.account.account1.identities", "id1");
+user_pref("mail.identity.id1.smtpServer", "smtp1");
+user_pref("mail.smtpserver.smtp1.username", "$MailboxAddress");
 user_pref("mail.accountmanager.accounts", "account1");
 user_pref("mail.accountmanager.defaultaccount", "account1");
-user_pref("mail.identity.id1.useremail", "$UserEmail");
-user_pref("mail.identity.id1.fullName", "$Tag");
-user_pref("mail.server.server1.hostname", "mail.atlasworkspace.nl");
+user_pref("mail.identity.id1.useremail", "$MailboxAddress");
+user_pref("mail.identity.id1.fullName", "$MailboxAddress");
+user_pref("mail.server.server1.hostname", "mail.atlascorporation.org");
 user_pref("mail.server.server1.port", 993);
 user_pref("mail.server.server1.socketType", 3);
 user_pref("mail.server.server1.type", "imap");
-user_pref("mail.server.server1.userName", "$UserEmail");
-user_pref("mail.smtpserver.smtp1.hostname", "mail.atlasworkspace.nl");
+user_pref("mail.server.server1.userName", "$MailboxAddress");
+user_pref("mail.smtpserver.smtp1.hostname", "mail.atlascorporation.org");
 user_pref("mail.smtpserver.smtp1.port", 465);
 user_pref("mail.smtpserver.smtp1.try_ssl", 3);
 user_pref("mail.smtpservers", "smtp1");
 user_pref("mail.smtp.defaultserver", "smtp1");
 "@
-    Set-Content -Path (Join-Path $profRoot 'prefs.js') -Value $prefs -Encoding ASCII
-    Set-Content -Path (Join-Path $env:APPDATA 'Thunderbird\profiles.ini') -Value "[Profile0]`r`nName=default`r`nIsRelative=1`r`nPath=Profiles/atlas.default`r`nDefault=1`r`n`r`n[General]`r`nStartWithLastProfile=1" -Encoding ASCII
+    $profileIndex = "[Profile0]`r`nName=default`r`nIsRelative=1`r`nPath=Profiles/atlas.default`r`nDefault=1`r`n`r`n[General]`r`nStartWithLastProfile=1"
+    foreach ($entry in @(
+      @{ Path = (Join-Path $profRoot 'prefs.js'); Text = $prefs },
+      @{ Path = $ini; Text = $profileIndex }
+    )) {
+      $file = [IO.File]::Open($entry.Path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+      try {
+        $bytes = [Text.Encoding]::ASCII.GetBytes($entry.Text)
+        $file.Write($bytes, 0, $bytes.Length)
+      } finally { $file.Dispose() }
+    }
     Step 'mail' 'Thunderbird profile seeded (mailbox password asked on first run)' $true
   } catch { Step 'mail' "thunderbird: $($_.Exception.Message)" $false }
 }

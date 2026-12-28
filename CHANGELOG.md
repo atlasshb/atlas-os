@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6 — brand + mail hardening
+- AtlasOS logo (constellation-A), favicon, MARKET comparison doc, HISTORY lineage doc
+- Mail step hardened (external review): never touches an existing Thunderbird
+  profile (CreateNew file mode, no -Force), enrollment and mailbox address
+  decoupled (`-MailboxAddress`), From-header uses the mailbox (was PC name),
+  IMAP/SMTP host corrected to `mail.atlascorporation.org` (TLS-verified 993/465)
+
 ## 0.5 — brand + governance pass
 - CI fixed (workflow inline-script parse bug) and green
 - README hero, badges, mermaid-ready docs; SECURITY/CONTRIBUTING/CHANGELOG added
