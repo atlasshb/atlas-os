@@ -16,7 +16,8 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascor
 |---|---|---|
 | SSH | ed25519 keypair generated; **public** key + fingerprint registered | always on |
 | Tailscale | installed if missing, joins the Atlas tailnet; tailnet IP + MAC registered | interactive login, no secret in repo |
-| Apps | base: Git, gh, VS Code, Thunderbird, 7-Zip, Chrome, Bitwarden, Nextcloud client, Notepad++ + **AI workline: Paseo, Claude Code, Codex** — `-Workload dev` adds Node, Python, uv, Docker Desktop, PowerToys, jq/bat/fd/fzf, DBeaver — `-Workload media` adds OBS, HandBrake, GIMP, Krita, Audacity, Kdenlive, ImageMagick | — |
+| Apps | base: Git, gh, VS Code, Thunderbird, 7-Zip, Chrome, Bitwarden, Nextcloud client, Notepad++, **Super Productivity** + **AI workline: Paseo, Claude Code, Codex** — `-Workload dev` adds Node, Python, uv, Docker Desktop, PowerToys, jq/bat/fd/fzf, DBeaver — `-Workload media` adds OBS, HandBrake, GIMP, Krita, Audacity, Kdenlive, ImageMagick | — |
+| Auto-update | `AtlasUpdater` daily task: winget-upgrades the installed set, keeps Tailscale connected to home, refreshes tooling from this repo — **zero manual updates** | — |
 | Remote assist | self-hosted MeshCentral agent + RustDesk (UAC prompt); DWService cloud agent kept as vendor-independent fallback | `-NoRemoteAssist` |
 | Mail | Thunderbird profile preconfigured (IMAP/SMTP, password on first run) | `-NoMail` |
 | SSO | desktop shortcuts to Authentik portals (login / workspace / docs / code) | — |
@@ -51,3 +52,7 @@ outside the webroot.
 4. Create the Authentik account + assign apps; send credentials via the private handoff.
 5. Provision the mailbox; GitHub invite.
 6. Ask the employee to run the readiness check (sign-in task) and report on the onboarding issue.
+
+## Legacy
+
+`legacy/app/` holds the earlier AtlasOS Electron/Web dashboard prototype (11-surface spec + build tooling). The workstation bootstrap above is the primary product.

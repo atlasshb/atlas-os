@@ -115,7 +115,7 @@ $report.mac = $mac
 Step 'tailscale' "Tailscale joined ($tsIp, MAC $mac)" ($tsIp -match '^100\.')
 
 # --- 4. standard apps ---
-$baseApps = @('Git.Git','GitHub.cli','Microsoft.VisualStudioCode','Mozilla.Thunderbird','7zip.7zip','Google.Chrome','Bitwarden.Bitwarden','Nextcloud.NextcloudDesktop','Notepad++.Notepad++')
+$baseApps = @('Git.Git','GitHub.cli','Microsoft.VisualStudioCode','Mozilla.Thunderbird','7zip.7zip','Google.Chrome','Bitwarden.Bitwarden','Nextcloud.NextcloudDesktop','Notepad++.Notepad++','JohannesMillan.superProductivity')
 $workloadApps = @{
   dev   = @('OpenJS.NodeJS.LTS','Python.Python.3.12','astral-sh.uv','Docker.DockerDesktop','Microsoft.PowerToys','jqlang.jq','sharkdp.bat','sharkdp.fd','junegunn.fzf','dbeaver.dbeaver')
   media = @('OBSProject.OBSStudio','HandBrake.HandBrake','GIMP.GIMP','Krita.Krita','Audacity.Audacity','KDE.Kdenlive','ImageMagick.ImageMagick')
@@ -222,6 +222,19 @@ if (-not $NoTracking) {
     Step 'tracking' 'activity heartbeat installed (uninstall: Unregister-ScheduledTask AtlasHeartbeat)' $true
   } catch { Step 'tracking' "heartbeat: $($_.Exception.Message)" $false }
 }
+
+# --- 8b. daily auto-update (stack stays current without manual work) ---
+try {
+  $upd = Join-Path $tmp 'atlas-update.ps1'
+  Invoke-WebRequest 'https://raw.githubusercontent.com/atlasshb/atlas-os/main/atlas-update.ps1' -OutFile $upd -UseBasicParsing
+  $updDir = Join-Path $env:LOCALAPPDATA 'Atlas'
+  New-Item -ItemType Directory -Force -Path $updDir | Out-Null
+  Copy-Item $upd (Join-Path $updDir 'atlas-update.ps1') -Force
+  $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$updDir\atlas-update.ps1`""
+  $trg = New-ScheduledTaskTrigger -Daily -At 09:17
+  Register-ScheduledTask -TaskName 'AtlasUpdater' -Action $act -Trigger $trg -Description 'AtlasOS daily self-update (apps, tailscale, tooling)' -Force | Out-Null
+  Step 'update' 'AtlasUpdater daily task registered (auto-updates forever)' $true
+} catch { Step 'update' "auto-update: $($_.Exception.Message)" $false }
 
 # --- 9. register with Atlas ---
 $reportOk = $false

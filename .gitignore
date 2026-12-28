@@ -2,3 +2,4 @@
 *.json
 !docs/**/*.json
 atlasos-enroll.json
+*-result.txt
