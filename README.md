@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/atlasos-logo.svg" width="120" alt="AtlasOS logo">
+
 # ⚡ AtlasOS
 
 **One script. A complete Atlas workstation.**
@@ -86,6 +88,8 @@ All items are tracked issues against real milestones.
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the pieces fit together
+- [`docs/COMPARISON.md`](docs/COMPARISON.md) — AtlasOS vs the market (Ninite, Boxstarter, Ansible, MDM, Fleet)
+- [`docs/HISTORY.md`](docs/HISTORY.md) — from the 2026-06 spec to the public bootstrap
 - [`CHANGELOG.md`](CHANGELOG.md) — what changed per version
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — house rules for PRs
 - [`SECURITY.md`](SECURITY.md) — how to report a security concern

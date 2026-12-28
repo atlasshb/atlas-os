@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="neb" cx="70%" cy="20%" r="90%">
+      <stop offset="0%" stop-color="#4a9fe2" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0d1528" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#020408"/>
+  <rect width="512" height="512" rx="96" fill="url(#neb)"/>
+  <!-- starfield -->
+  <g fill="#d4e3f5">
+    <circle cx="70" cy="90" r="2" opacity="0.5"/><circle cx="440" cy="70" r="1.6" opacity="0.4"/>
+    <circle cx="470" cy="180" r="2.2" opacity="0.5"/><circle cx="60" cy="260" r="1.4" opacity="0.35"/>
+    <circle cx="500" cy="380" r="1.8" opacity="0.4"/><circle cx="120" cy="450" r="1.6" opacity="0.35"/>
+    <circle cx="410" cy="460" r="2" opacity="0.5"/><circle cx="230" cy="60" r="1.4" opacity="0.3"/>
+  </g>
+  <!-- constellation A: apex, left base, right base, crossbar -->
+  <g stroke="#4a9fe2" stroke-width="10" stroke-linecap="round" opacity="0.85">
+    <line x1="256" y1="110" x2="140" y2="400"/>
+    <line x1="256" y1="110" x2="372" y2="400"/>
+    <line x1="196" y1="300" x2="316" y2="300"/>
+  </g>
+  <!-- stars at the nodes -->
+  <g fill="#e0a234">
+    <circle cx="256" cy="110" r="26"/>
+    <circle cx="256" cy="110" r="40" opacity="0.25"/>
+  </g>
+  <g fill="#4ec98a">
+    <circle cx="140" cy="400" r="18"/>
+    <circle cx="372" cy="400" r="18"/>
+  </g>
+  <g fill="#9b8cf0">
+    <circle cx="196" cy="300" r="12"/>
+    <circle cx="316" cy="300" r="12"/>
+  </g>
+  <!-- spark bolt through the apex -->
+  <path d="M262 96 L238 132 L256 132 L250 168 L278 126 L258 126 Z" fill="#e0a234"/>
+</svg>
