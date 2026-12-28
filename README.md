@@ -4,9 +4,11 @@ Open-source workstation bootstrap for the Atlas workspace: one script takes a
 fresh Windows PC from zero to a fully enrolled Atlas workstation.
 
 ```powershell
-irm https://atlashub.nl/bootstrap.ps1 -OutFile bootstrap.ps1
+irm https://raw.githubusercontent.com/atlasshb/atlas-os/main/bootstrap.ps1 -OutFile bootstrap.ps1
 powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascorporation.org -EnrollToken <token-from-operator>
 ```
+
+(Alternative once DNS is fixed: `irm https://atlashub.nl/bootstrap.ps1 -OutFile bootstrap.ps1`.)
 
 ## What you get
 
