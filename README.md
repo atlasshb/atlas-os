@@ -20,6 +20,13 @@ powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascor
 
 </div>
 
+## The tenant model
+
+Everyone who runs the bootstrap becomes a recognized Atlas **tenant**: an
+identity in the Authentik directory, a workstation in the fleet registry, a
+provisioned mailbox, thin-client access to every Atlas portal, and assistance
+tooling — from one command. Every piece is optional, visible, and removable.
+
 ## Why
 
 New workstation setup is usually a wiki page and an afternoon. AtlasOS makes it

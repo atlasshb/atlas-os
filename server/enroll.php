@@ -24,7 +24,7 @@ if (!$body || empty($body['email'])) {
 }
 
 $keep = ['email','tag','host','os','pubkey','fingerprint','mac','tailscale_ip','apps'];
-$rec  = ['ts' => gmdate('c')];
+$rec  = ['ts' => gmdate('c'), 'role' => 'tenant'];
 foreach ($keep as $k) { if (isset($body[$k])) { $rec[$k] = $body[$k]; } }
 if (isset($body['steps'])) { $rec['steps'] = $body['steps']; }
 

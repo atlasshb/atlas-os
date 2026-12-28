@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AtlasOS — one script, a complete workstation</title>
+<style>
+:root {
+  --bg:#020408; --panel:rgba(13,21,40,.88); --border:rgba(74,159,226,.18);
+  --border2:rgba(74,159,226,.38); --gold:#e0a234; --blue:#4a9fe2;
+  --green:#4ec98a; --text:#d4e3f5; --muted:#6b84a8;
+  --mono:'JetBrains Mono','Cascadia Code',ui-monospace,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,sans-serif;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--text);background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 60% 40% at 70% -10%, rgba(74,159,226,.14), transparent),
+    radial-gradient(ellipse 50% 35% at 20% 110%, rgba(155,140,240,.10), transparent);
+  min-height:100vh; line-height:1.6;}
+.wrap{max-width:880px;margin:0 auto;padding:72px 24px 80px}
+a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+h1{font-size:44px;letter-spacing:-1px}
+h1 .spark{color:var(--gold)}
+.tag{font-size:20px;color:var(--muted);margin-top:8px}
+.badges{margin-top:16px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:3px 10px;border:1px solid var(--border2);border-radius:999px;color:var(--text);background:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-top:24px;backdrop-filter:blur(6px)}
+.card h2{font-size:16px;text-transform:uppercase;letter-spacing:2px;color:var(--gold);margin-bottom:14px}
+code,pre{font-family:var(--mono)}
+pre{background:rgba(2,4,8,.8);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:13px;overflow-x:auto;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.tile{background:rgba(17,27,52,.6);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.tile b{color:var(--text)} .tile{color:var(--muted);font-size:14px}
+.tile .ok{color:var(--green)}
+ol.road{list-style:none;margin-top:8px}
+ol.road li{padding:10px 0;border-bottom:1px solid var(--border)}
+ol.road li:last-child{border-bottom:none}
+ol.road b{color:var(--blue)}
+.foot{margin-top:40px;color:var(--dim);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="spark">⚡</span> AtlasOS</h1>
+  <p class="tag">One script. A complete Atlas workstation. Installed, verified, self-updating.</p>
+  <p class="badges">
+    <span class="chip">MIT</span><span class="chip">CI green</span><span class="chip">Windows 10+</span>
+    <span class="chip">PowerShell 5.1 | 7</span><span class="chip">v0.5</span>
+  </p>
+
+  <div class="card">
+    <h2>Quickstart</h2>
+    <pre>irm https://raw.githubusercontent.com/atlasshb/atlas-os/main/bootstrap.ps1 -OutFile bootstrap.ps1
+powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -UserEmail you@atlascorporation.org -EnrollToken &lt;token&gt; -EnrollBase &lt;asset-host&gt;</pre>
+    <p style="color:var(--muted);font-size:14px;margin-top:10px">The enroll token arrives privately from the operator. Nothing sensitive lives in the repo.</p>
+  </div>
+
+  <div class="card">
+    <h2>The tenant model</h2>
+    <p style="color:var(--muted);font-size:15px">
+      Everyone who runs the bootstrap becomes a recognized Atlas tenant: an identity in the
+      Authentik directory, a workstation in the fleet registry, a provisioned mailbox, thin-client
+      access to every Atlas portal, and assistance tooling — from one command, every piece optional
+      and removable.
+    </p>
+    <div class="grid" style="margin-top:16px">
+      <div class="tile"><b class="ok">Identity</b><br>ed25519 keypair, fingerprint registered, Authentik SSO</div>
+      <div class="tile"><b class="ok">Mailbox</b><br>Thunderbird profile preconfigured (mail.atlasworkspace.nl)</div>
+      <div class="tile"><b class="ok">Mesh</b><br>Tailscale join, IP + MAC registered, always-on keepalive</div>
+      <div class="tile"><b class="ok">Tooling</b><br>Git, gh, VS Code, Bitwarden, Nextcloud, Super Productivity, Paseo, Claude Code, Codex</div>
+      <div class="tile"><b class="ok">Assistance</b><br>MeshCentral + RustDesk self-hosted, DWService cloud fallback</div>
+      <div class="tile"><b class="ok">Self-update</b><br>AtlasUpdater daily: app upgrades, mesh keepalive, tooling refresh</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Roadmap</h2>
+    <ol class="road">
+      <li><b>v0.5 — Self-updating workstation</b> · <span style="color:var(--green)">shipped</span></li>
+      <li><b>v0.6 — Zero-touch</b> · macOS bootstrap, Linux profile, OIDC auto-SSO, Kimai hook</li>
+      <li><b>v0.7 — Fleet</b> · device inventory API, remote one-command repair, apps.json</li>
+      <li><b>v1.0 — GA</b> · signed bootstrap, offline bundle, i18n, SLA-grade docs</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Privacy, plainly</h2>
+    <p style="color:var(--muted);font-size:15px">
+      The script sends only the facts printed in its console summary. It never reads files,
+      prompts, or browser content. Every capability has an opt-out. Statistics are opt-in and
+      one command removes them.
+    </p>
+  </div>
+
+  <p class="foot">
+    <a href="https://github.com/atlasshb/atlas-os">GitHub</a> ·
+    <a href="https://github.com/atlasshb/atlas-os/blob/main/ROADMAP.md">Roadmap</a> ·
+    <a href="https://github.com/atlasshb/atlas-os/releases/tag/v0.5">Release v0.5</a>
+    · AtlasOS — the Atlas workspace, as code
+  </p>
+</div>
+</body>
+</html>
